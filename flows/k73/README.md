@@ -1,8 +1,11 @@
-# Kernel 7.3 (rc5), RAM-booted on the phone, not installed
+# Kernel 7.3 (rc5), test image on the phone, not installed
 
 Mainline 7.3.8 for the OnePlus 7 Pro. Release `7.3.8-sm8150-guacamole-rc5`.
 The phone and the `./nura build` flow still use the 7.0 kernel in `flows/rc4`;
 nothing there depends on this folder.
+
+Since 8 Dec 2026 `boot_b` of the test phone holds the RAM-only test image below, with `0090`,
+for restart tests. It had booted from RAM first. No 7.3 package is installed.
 
 ```
 mkdir -p local/sources    # put linux-7.3.8.tar.xz from kernel.org here
@@ -78,7 +81,8 @@ Config: the rc4 config after `olddefconfig`. The Qualcomm crypto engine
 
 - Keep the 7.0 charger driver (`0000-6`). The 7.3 one has other float-voltage
   constants. On the first boot, read back `0x1070`, `0x1061` and `0x1370` before
-  you leave the phone on a charger (expected 75, 60 and 10 decimal).
+  you leave the phone on a charger (expected 75 and 60 decimal, and the input limit in
+  50 mA steps: 10 on a USB 2 port, 18 on USB 3).
 - Keep the release different from rc4. Both module trees can then be installed,
   and the 7.0 boot image stays the way back.
 - Test in RAM with `scripts/fastboot_boot.sh` before any flash.
