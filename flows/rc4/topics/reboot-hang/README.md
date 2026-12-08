@@ -131,6 +131,15 @@ and the rounds run with the scripts in `flows/k73/`.
   40 minutes, the first was reset anyway. Its recording shows the vote (corner 9), the
   start of the modem stop 0.33 s later and the last heartbeat 0.86 s after that, about
   when a modem stop completes.
+- **Holding the sensor DSP's power domains is not enough either** (8 Dec, 7.3.8 with patch
+  `0090` and the rail held): of three restarts after about 40 minutes, two were reset. The
+  last heartbeats came 0.83 s and 0.20 s after the modem stop began. The second is too
+  early for a completed modem stop (about 0.8 s), so the reset can come during it.
+- **New suspect: Wi-Fi going down while the modem stops.** The WLAN firmware runs on the
+  modem. In all four pmsg recordings that reach the modem stop, `wlan0` deauthenticates within 40 ms of its
+  start. Clean restarts overlap the same way, so the overlap alone does not decide it.
+  In the clean one of 8 Dec ath10k ran into WMI timeouts and the modem stop took 11 s.
+  `flows/k73/wifi_first.sh` takes Wi-Fi down 3 s before the modem stops. Not tested yet.
 - **A cut-short shutdown can be followed by starts that stay black** (8 Dec, once): the
   bootloader screen, a short garbled picture, then nothing, also after a forced restart.
   Neither start left a journal. Powering off from the fastboot menu fixed it.
