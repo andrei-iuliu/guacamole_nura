@@ -116,6 +116,7 @@ source="
 	0087-wifi-ath10k-reclaim-the-msa-regions-once-the-modem-is-down.patch
 	0088-net-qrtr-wake-the-system-for-userspace-packets.patch
 	0089-arm64-dts-guacamole-usb-c-audio-accessory-mode.patch
+	0090-remoteproc-qcom-pas-hold-the-slpi-power-domains-until-stop.patch
 "
 builddir="$srcdir/linux-$pkgver"
 
@@ -257,4 +258,5 @@ ecf669e9167a11440e095e6a663796fec6c85f2c2e88c3dfdfd2651e6385d73baac3c8209a721c87
 b97fb67f3e1a1933cfbd8487602e3ab4784cebd8ee9206c0092ccba5a99442be75dd7db1d079e40ec5c38e5175104e90aa039a08e21f5212b2e70c873773e16c  0087-wifi-ath10k-reclaim-the-msa-regions-once-the-modem-is-down.patch
 63b2b64d149b7db83ef196de53fdc826c80871dd463a05575f0cbbc5d15b4b40b60a113082e4b3c3f533546785a8464995a918a88d7815e1b1f263c90bf882e7  0088-net-qrtr-wake-the-system-for-userspace-packets.patch
 b3704d765b2be8048e8ccc4aa53668bec4c97b81fcbe04dd1105fb10d6a3468cb2ba964f3e40b9419bb5568de3f2169fd6a25dd1e26cd132c3caa420343cd969  0089-arm64-dts-guacamole-usb-c-audio-accessory-mode.patch
+a2ef596e655606b1712a6a2b186893a72fc7d425c5001105a75c4d6c093a18d41d409d9b4861f05c36d45a26934901ece5f700e0b3cac8eca1707a9eb8c37eb9  0090-remoteproc-qcom-pas-hold-the-slpi-power-domains-until-stop.patch
 "

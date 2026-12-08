@@ -1,0 +1,106 @@
+Subject: [PATCH] remoteproc: qcom: pas: hold the SLPI power domains until stop
+
+qcom_pas_handover() drops the proxy power domain votes once the remote has
+started. From then on Linux holds no rail vote for the sensor DSP. The
+stock device tree never drops them (vdd_cx and vdd_mx with
+qcom,keep-proxy-regs-on).
+
+Test for the shutdown resets of the OnePlus 7 Pro: in all three recorded
+ones the phone resets when the modem stop completes or within a second of
+it, and one console ends with a watchdog crash of the sensor DSP at that
+point. Keep the lcx and lmx votes from start until qcom_pas_stop(). Other
+remotes are unchanged.
+
+Not proven to help. The votes stay at the highest level, so the power use
+and s2idle have to be measured before this is used for good.
+
+Nura-Category: local-workaround
+Nura-Origin: nura 7.3 port; stock DT keep-proxy-regs-on
+Upstream-Status: not submitted
+---
+--- a/drivers/remoteproc/qcom_q6v5_pas.c
++++ b/drivers/remoteproc/qcom_q6v5_pas.c
+@@ -64,6 +64,7 @@
+ 	int region_assign_vmid;
+ 	bool early_boot;
+ 	bool needs_tzmem;
++	bool hold_proxy_pds;
+ };
+ 
+ struct qcom_pas {
+@@ -113,6 +114,8 @@
+ 	bool region_assign_shared;
+ 	int region_assign_vmid;
+ 	u64 region_assign_owners[MAX_ASSIGN_COUNT];
++	bool hold_proxy_pds;
++	bool proxy_pds_on;
+ 
+ 	struct qcom_rproc_glink glink_subdev;
+ 	struct qcom_rproc_subdev smd_subdev;
+@@ -176,6 +179,8 @@
+ 		}
+ 	}
+ 
++	pas->proxy_pds_on = true;
++
+ 	return 0;
+ 
+ unroll_pd_votes:
+@@ -196,6 +201,8 @@
+ 		dev_pm_genpd_set_performance_state(pds[i], 0);
+ 		pm_runtime_put(pds[i]);
+ 	}
++
++	pas->proxy_pds_on = false;
+ }
+ 
+ static int qcom_pas_shutdown_poll_decrypt(struct qcom_pas *pas)
+@@ -398,7 +405,15 @@
+ 		regulator_disable(pas->cx_supply);
+ 	clk_disable_unprepare(pas->aggre2_clk);
+ 	clk_disable_unprepare(pas->xo);
+-	qcom_pas_pds_disable(pas, pas->proxy_pds, pas->proxy_pd_count);
++
++	/*
++	 * A remote that keeps its proxy power domains votes the rails from
++	 * HLOS until it is stopped, so that the island cannot lose all of
++	 * its votes while the remote is crashed and cannot speak for
++	 * itself.  qcom_pas_stop() releases the votes.
++	 */
++	if (!pas->hold_proxy_pds && pas->proxy_pds_on)
++		qcom_pas_pds_disable(pas, pas->proxy_pds, pas->proxy_pd_count);
+ }
+ 
+ static int qcom_pas_stop(struct rproc *rproc)
+@@ -436,6 +451,9 @@
+ 	if (handover)
+ 		qcom_pas_handover(&pas->q6v5);
+ 
++	if (pas->proxy_pds_on)
++		qcom_pas_pds_disable(pas, pas->proxy_pds, pas->proxy_pd_count);
++
+ 	if (pas->smem_host_id)
+ 		ret = qcom_smem_bust_hwspin_lock_by_host(pas->smem_host_id);
+ 
+@@ -877,6 +895,7 @@
+ 	pas->region_assign_count = min_t(int, MAX_ASSIGN_COUNT, desc->region_assign_count);
+ 	pas->region_assign_vmid = desc->region_assign_vmid;
+ 	pas->region_assign_shared = desc->region_assign_shared;
++	pas->hold_proxy_pds = desc->hold_proxy_pds;
+ 	if (dtb_fw_name) {
+ 		pas->dtb_firmware_name = dtb_fw_name;
+ 		pas->dtb_pas_id = desc->dtb_pas_id;
+@@ -1393,6 +1412,13 @@
+ 	.ssr_name = "dsps",
+ 	.sysmon_name = "slpi",
+ 	.ssctl_id = 0x16,
++	/*
++	 * Keep the HLOS rail votes for the sensor island until stop: the
++	 * released kernel never releases them for the SSC either, and the
++	 * island must not lose all votes while the DSP is crashed and its
++	 * SFR is running.
++	 */
++	.hold_proxy_pds = true,
+ };
+ 
+ static const struct qcom_pas_data wcss_resource_init = {

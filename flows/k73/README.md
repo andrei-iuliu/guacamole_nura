@@ -63,7 +63,8 @@ upgrade a kernel package while the test kernel runs.
 - `0000-*`: the parts of the 7.0 fork that guacamole needs (device tree, IPA
   v4.1, sound card driver, charger driver).
 - `0004`-`0079`: the rc4 patches under their rc4 numbers.
-- `0080`-`0089`: new for 7.3. Each header gives the reason. The wake-up for calls
+- `0080`-`0090`: new for 7.3. Each header gives the reason. `0090` (sensor DSP rails held until
+  it stops) is a test against the shutdown resets; its power cost is not measured yet. The wake-up for calls
   and SMS (`0088`) is off until `power/wakeup` of the modem's IPCRTR device is enabled.
 - `optional/venus`: the video codec set. `0050` is new.
 
