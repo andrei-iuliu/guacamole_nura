@@ -60,6 +60,8 @@ upgrade a kernel package while the test kernel runs.
   before the modem stops at shutdown, to test if their overlap causes the resets.
 - `phone_rounds.py start [ROUNDS] [UPTIME_S]|stop|status` runs the restart test on the phone alone,
   as the normal user and without a computer. Results: `~/nura-rounds/results.txt`.
+- `drain.py start LABEL [MINUTES]|stop|status` measures the battery drain with the screen off, on the
+  phone alone: unplugged, or plugged in while the charge window pauses charging.
 - `shutdown_stream.py` sends the log and a heartbeat over USB until the phone stops:
   `install` on the phone as root, `receive FILE` on the computer. Journal lines arrive
   about 0.3 s late, kernel lines at once. It also writes to `/dev/pmsg0`; after a warm
