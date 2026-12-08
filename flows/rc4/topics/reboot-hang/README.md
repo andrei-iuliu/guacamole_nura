@@ -139,7 +139,8 @@ and the rounds run with the scripts in `flows/k73/`.
   modem. In all four pmsg recordings that reach the modem stop, `wlan0` deauthenticates within 40 ms of its
   start. Clean restarts overlap the same way, so the overlap alone does not decide it.
   In the clean one of 8 Dec ath10k ran into WMI timeouts and the modem stop took 11 s.
-  `flows/k73/wifi_first.sh` takes Wi-Fi down 3 s before the modem stops. Not tested yet.
+  `flows/k73/wifi_first.sh` takes Wi-Fi down 3 s before the modem stops.
+  The first two long restarts with it (52 and 40 minutes) were clean; too few to call it a fix.
 - **A cut-short shutdown can be followed by starts that stay black** (8 Dec, once): the
   bootloader screen, a short garbled picture, then nothing, also after a forced restart.
   Neither start left a journal. Powering off from the fastboot menu fixed it.
