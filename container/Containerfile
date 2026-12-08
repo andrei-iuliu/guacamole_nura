@@ -1,0 +1,19 @@
+# Build tools for the ./nura steps that need no root: prereqs, fetch, firmware,
+# baseline, kernel, check and the boot image tools. Used by scripts/nura_container.sh.
+FROM docker.io/library/ubuntu:26.04
+ENV DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8
+# The package list follows scripts/check_prereqs.sh.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        ca-certificates curl git python3 xz-utils zstd gzip tar unzip file \
+        build-essential make flex bison bc perl rsync cpio kmod patch \
+        libssl-dev libelf-dev dwarves device-tree-compiler libfdt-dev \
+        mtools e2fsprogs openssl procps util-linux iproute2 kpartx sudo \
+    && rm -rf /var/lib/apt/lists/*
+# docs/BUILD_ENVIRONMENT.md asks for Clang/LLD 23.x; Ubuntu 26.04 has 21.
+RUN curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key -o /etc/apt/keyrings/llvm.asc \
+    && echo "deb [signed-by=/etc/apt/keyrings/llvm.asc] https://apt.llvm.org/resolute/ llvm-toolchain-resolute-23 main" \
+        > /etc/apt/sources.list.d/llvm.list \
+    && apt-get update && apt-get install -y --no-install-recommends clang-23 lld-23 llvm-23 \
+    && rm -rf /var/lib/apt/lists/*
+# LLVM=1 calls the tools without a version suffix.
+ENV PATH=/usr/lib/llvm-23/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin

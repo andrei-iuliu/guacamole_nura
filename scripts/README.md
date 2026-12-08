@@ -10,6 +10,7 @@ current (rc4 local-userdata) flow uses it. Superseded generations are in
 | Script | Purpose |
 |---|---|
 | `check_prereqs.sh` | Host packages per stage, with the install command for pacman/apt/dnf (`./nura prereqs`) |
+| `nura_container.sh` | Run the rootless `./nura` steps in a Podman container (`container/Containerfile`), with images and build output on one ext4 disk image in `.work/` |
 | `fetch_inputs.sh` | Fetch and verify platform-tools, mkbootimg, avbtool, DTB tools, stock dtbo/boot (`./nura fetch`) |
 | `build_host_tools.sh` | System `dtc` tools plus `ufdt_overlay_test_app` from AOSP libufdt, recorded in `local/TOOLS.json` |
 | `bootstrap_baseline.sh` | Pinned pmaports/pmbootstrap baseline from public sources (`./nura baseline`) |
