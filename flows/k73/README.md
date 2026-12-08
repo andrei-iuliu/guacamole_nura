@@ -24,6 +24,10 @@ the image and are mounted in memory, so nothing is installed or flashed. Boot it
 with `scripts/fastboot_boot.sh`; a reboot returns to 7.0. Do not install or
 upgrade a kernel package while the test kernel runs.
 
+The image has a 4 MiB kernel log buffer and `start_check.sh`: each start writes two `k73-start`
+lines (processor and memory speed) to the kernel log, and a slow start is saved in
+`/var/log/nura-start/` on the phone.
+
 `/boot/boot.img` on the phone is not a copy of `boot_b` (other cmdline). Dump
 `boot_b` itself before the first flash.
 
@@ -72,8 +76,9 @@ upgrade a kernel package while the test kernel runs.
 - `0000-*`: the parts of the 7.0 fork that guacamole needs (device tree, IPA
   v4.1, sound card driver, charger driver).
 - `0004`-`0079`: the rc4 patches under their rc4 numbers.
-- `0080`-`0090`: new for 7.3. Each header gives the reason. `0090` (sensor DSP rails held until
-  it stops) is a test against the shutdown resets; its power cost is not measured yet. The wake-up for calls
+- `0080`-`0091`: new for 7.3. Each header gives the reason. `0090` (sensor DSP rails held until
+  it stops) is a test against the shutdown resets; its power cost is not measured yet. `0091` (display reset at start) is a test as well
+  and has not booted yet. The wake-up for calls
   and SMS (`0088`) is off until `power/wakeup` of the modem's IPCRTR device is enabled.
 - `optional/venus`: the video codec set. `0050` is new.
 

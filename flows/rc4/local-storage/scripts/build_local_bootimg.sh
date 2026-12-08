@@ -42,6 +42,9 @@ case "${NURA_LOCAL_DEBUG_SHELL:-0}" in
     *) echo 'ERROR: NURA_LOCAL_DEBUG_SHELL must be 0 or 1' >&2; exit 1 ;;
 esac
 
+# Extra kernel parameters, for test images only (flows/k73/test_image.sh).
+EXTRA_CMDLINE="${EXTRA_CMDLINE:-}"
+
 # Stock geometry would be 0x01f00000, but it is inside this Image's extent.
 # 0x02400000 (the 7.3.3 full-symbol candidate) is also inside it.  Keep the
 # different value visible and explain it in the output; do not copy the old
@@ -217,7 +220,7 @@ python3 "${MKBOOTIMG}" \
     --pagesize 4096 \
     --os_version 10.0.0 \
     --os_patch_level 2021-01 \
-    --cmdline "console=tty0 console=ttyMSM0,115200n8 earlycon ramoops.mem_address=0xa9800000 ramoops.mem_size=0x400000 ramoops.record_size=0x40000 ramoops.console_size=0x40000 ramoops.pmsg_size=0x200000 pmOS_loglevel=8 PMOS_NO_OUTPUT_REDIRECT module_blacklist=qcomtee ${NETBOOT_CMDLINE:+${NETBOOT_CMDLINE} }${DEBUG_CMDLINE:+${DEBUG_CMDLINE} }scsi_mod.scan=sync" \
+    --cmdline "console=tty0 console=ttyMSM0,115200n8 earlycon ramoops.mem_address=0xa9800000 ramoops.mem_size=0x400000 ramoops.record_size=0x40000 ramoops.console_size=0x40000 ramoops.pmsg_size=0x200000 pmOS_loglevel=8 PMOS_NO_OUTPUT_REDIRECT module_blacklist=qcomtee ${NETBOOT_CMDLINE:+${NETBOOT_CMDLINE} }${DEBUG_CMDLINE:+${DEBUG_CMDLINE} }scsi_mod.scan=sync${EXTRA_CMDLINE:+ ${EXTRA_CMDLINE}}" \
     -o "${BOOTIMG}"
 
 python3 "${AVBTOOL}" add_hash_footer \

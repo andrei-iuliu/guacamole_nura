@@ -117,6 +117,7 @@ source="
 	0088-net-qrtr-wake-the-system-for-userspace-packets.patch
 	0089-arm64-dts-guacamole-usb-c-audio-accessory-mode.patch
 	0090-remoteproc-qcom-pas-hold-the-slpi-power-domains-until-stop.patch
+	0091-arm64-dts-sm8150-reset-the-display-at-start.patch
 "
 builddir="$srcdir/linux-$pkgver"
 
@@ -259,4 +260,5 @@ b97fb67f3e1a1933cfbd8487602e3ab4784cebd8ee9206c0092ccba5a99442be75dd7db1d079e40e
 63b2b64d149b7db83ef196de53fdc826c80871dd463a05575f0cbbc5d15b4b40b60a113082e4b3c3f533546785a8464995a918a88d7815e1b1f263c90bf882e7  0088-net-qrtr-wake-the-system-for-userspace-packets.patch
 b3704d765b2be8048e8ccc4aa53668bec4c97b81fcbe04dd1105fb10d6a3468cb2ba964f3e40b9419bb5568de3f2169fd6a25dd1e26cd132c3caa420343cd969  0089-arm64-dts-guacamole-usb-c-audio-accessory-mode.patch
 a2ef596e655606b1712a6a2b186893a72fc7d425c5001105a75c4d6c093a18d41d409d9b4861f05c36d45a26934901ece5f700e0b3cac8eca1707a9eb8c37eb9  0090-remoteproc-qcom-pas-hold-the-slpi-power-domains-until-stop.patch
+b71a05e152a8b6d457bacd537ecffffafc5e8a28d762810759136254c3caed2ca43fb3f5e81d630bbb0abe2d1ad64cff66cb1a66ce879fb04d14a668ea1d8d4b  0091-arm64-dts-sm8150-reset-the-display-at-start.patch
 "

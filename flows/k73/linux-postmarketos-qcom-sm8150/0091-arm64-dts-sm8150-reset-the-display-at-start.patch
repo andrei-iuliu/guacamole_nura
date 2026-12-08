@@ -1,0 +1,29 @@
+Subject: [PATCH] arm64: dts: qcom: sm8150: reset the display at start
+
+The bootloader leaves the display on. Until the DPU driver has set up its own
+frame, the hardware goes on reading the bootloader's picture at 0x9c000000,
+and these reads fault once the SMMU uses the kernel's tables (ten or more
+context faults in every logged start). Now and then the picture is garbled
+until the panel is turned off and on.
+
+Let the MDSS driver reset the block first, as on sm8250, sm8350 and sm8450.
+The line that 0000-3 dropped named the wrong controller (&gcc).
+
+Test. On sdm845 touching this reset froze or restarted the device
+(https://lkml.iu.edu/2602.2/03116.html), so boot it from RAM first.
+
+Nura-Category: device-dt
+Nura-Origin: nura 7.3 port, after the sm8250 change by Luca Weiss
+Upstream-Status: not submitted
+---
+--- a/arch/arm64/boot/dts/qcom/sm8150.dtsi
++++ b/arch/arm64/boot/dts/qcom/sm8150.dtsi
+@@ -3958,6 +3958,8 @@
+ 
+ 			iommus = <&apps_smmu 0x800 0x420>;
+ 
++			resets = <&dispcc DISP_CC_MDSS_CORE_BCR>;
++
+ 			status = "disabled";
+ 
+ 			#address-cells = <2>;

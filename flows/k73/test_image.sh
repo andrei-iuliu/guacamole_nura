@@ -49,10 +49,16 @@ mount -t tmpfs -o mode=755,size=128m k73-modules /sysroot/usr/lib/modules &&
 	echo "k73: ERROR: could not mount the modules" > /dev/kmsg
 EOF
 chmod 755 "$IMG/root/hooks-cleanup/50-k73-modules.sh"
+# Times the start and saves the log of a slow one; see start_check.sh.
+install -m755 "$K73/start_check.sh" "$IMG/root/k73/start_check.sh"
+echo 'sh /k73/start_check.sh early' > "$IMG/root/hooks/00-start-check.sh"
+echo 'sh /k73/start_check.sh late' > "$IMG/root/hooks-cleanup/90-start-check.sh"
 (cd "$IMG/root" && find . -mindepth 1 -print0 | LC_ALL=C sort -z |
     cpio -0 -o -H newc -R 0:0 --quiet) | zstd -q -19 -T0 -o "$IMG/initramfs"
 rm -rf -- "$IMG/root"
 
+# The default log buffer (128 KiB) lost the beginning of the slow start of 8 Dec 2026.
+EXTRA_CMDLINE="log_buf_len=4M" \
 RELEASE="$RELEASE" KERNEL_DIR="$PKG" INITRAMFS="$IMG/initramfs" OUTPUT_DIR="$IMG" \
 KERNEL_SOURCE="$OUT/kernel-state/linux-7.3.8" \
     bash "$REPO/flows/rc4/local-storage/scripts/build_local_bootimg.sh"
