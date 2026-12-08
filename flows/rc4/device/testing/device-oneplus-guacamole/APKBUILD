@@ -30,13 +30,18 @@
 # console from re-initialising the panel when KWin exits, and the
 # nura-panel-off-on-exit user unit turns the panel off before KWin stops
 # (Plasma only).
+# pkgrel 24 installs a plymouth-start.service drop-in
+# (90-nura-plymouth-splash.conf) that adds --graphical-boot, so the boot
+# splash shows without touching the kernel command line; a
+# ConditionKernelCommandLine=!pmos.debug-shell keeps the debug image's
+# text on the panel.
 # Reference: <https://postmarketos.org/devicepkg>
 # Co-Maintainer: Uclydde <julianbraha@gmail.com>
 maintainer="Casey Connolly <kcxt@postmarketos.org>"
 pkgname=device-oneplus-guacamole
 pkgdesc="OnePlus 7 Pro"
 pkgver=4
-pkgrel=23
+pkgrel=24
 url="https://postmarketos.org"
 license="MIT"
 arch="aarch64"
@@ -120,6 +125,7 @@ source="
 	nura-upgrade
 	nura-gpu.sh
 	90-nura-loglevel.conf
+	90-nura-plymouth-splash.conf
 	91-nura-watchdog.conf
 	91-nura-fbdev-restore.conf
 	nura-panel-off-on-exit.service
@@ -319,6 +325,11 @@ package() {
 	install -Dm644 "$srcdir/90-nura-loglevel.conf" \
 		"$pkgdir/etc/systemd/user.conf.d/90-nura-loglevel.conf"
 
+	# Boot splash: --graphical-boot on plymouthd, with a condition that keeps
+	# the debug image (pmos.debug-shell) entirely text.
+	install -Dm644 "$srcdir/90-nura-plymouth-splash.conf" \
+		"$pkgdir/usr/lib/systemd/system/plymouth-start.service.d/90-nura-plymouth-splash.conf"
+
 	# Hardware watchdog for PID 1 (system manager only).
 	install -Dm644 "$srcdir/91-nura-watchdog.conf" \
 		"$pkgdir/etc/systemd/system.conf.d/91-nura-watchdog.conf"
@@ -402,6 +413,7 @@ bf640f09fafc9204c29136fbb2132a145c5b1a5e4ca8ad8622ac26da3d1a277a83498e98652e0805
 31d5069605dd6ba93c1ba8e6434ec8a54513b4a5fe5de2bf8bd32a3f6f9a85458238e70dc1fcde34e4d18ea2abde0a9a9f1d55699283027f122283f2c4e1a69b  nura-upgrade
 4011ae19f607550996a3a1dd7dfb148696a4bb11fbf6ddc4f877e224478f15d8e841baa1dd9735b300a8d7c20b36cefe0f3546798ea2e38080f6dca9f2626485  nura-gpu.sh
 5e2a237d8d3b957e5689b279d8ab434655a74a6b18fac30f8d7038aad75b79d25af51a9de20c453c2ff5c918b07dbec972f9e4f1aba854b3459d2bdc28b6cac4  90-nura-loglevel.conf
+5a8815f363880222e3edbcd58140535dad9d4ffd3b16509dc307b8b99f67552992b086cf5061a494ebb7dcd6d66bfb9dbb240c4c1e45a5f3d67cc5bfe37b8405  90-nura-plymouth-splash.conf
 5dfd47fe7956e07c82da30357d79677ae55a6581d900f261a828e83f3db0fce69ba625e467a3c748b15baa6c94cd5ae942ce2ab6dce2048ef27af92ad6da816a  91-nura-watchdog.conf
 6480c75f9c221256e3ec32049db4a078cb41f32077d587e836c090431ba63efe97bccc9ef072db7bc482a2bb347fbb67ea351cb9921e82a4e23294fab1aa39d8  91-nura-fbdev-restore.conf
 2bd75d7e4dfdbeae4dc13ef900bfbff31c8c7e97bca457015cbc7dc662579a20b8ceb1a691c4fe9ca6f46473cb3f4a31b24480e2bd16c2c5c59ec565d8db2ced  nura-panel-off-on-exit.service

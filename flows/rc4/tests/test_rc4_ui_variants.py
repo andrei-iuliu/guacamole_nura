@@ -450,11 +450,11 @@ class TestDevicePackage(unittest.TestCase):
     def test_sources_and_checksums(self):
         apkbuild = DEVICE / "APKBUILD"
         text = apkbuild.read_text()
-        self.assertRegex(text, r"(?m)^pkgrel=23$")
+        self.assertRegex(text, r"(?m)^pkgrel=24$")
         sums = apkbuild_sums(apkbuild)
         for name in ("plasma-mobile-preset-oneplus-guacamole.conf", "guacamole-boot-slot",
                      "guacamole-boot-slot.service", "guacamole-boot-slot.timer",
-                     "82-guacamole-boot-slot.preset"):
+                     "82-guacamole-boot-slot.preset", "90-nura-plymouth-splash.conf"):
             self.assertIn(name, sums)
             self.assertEqual(hashlib.sha512((DEVICE / name).read_bytes()).hexdigest(), sums[name], name)
         for path in ("/usr/libexec/guacamole-boot-slot",
