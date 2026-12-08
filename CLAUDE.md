@@ -27,7 +27,7 @@ Every step goes through `./nura` (Bash; works from fish). It loads
 ```
 ./nura prereqs | fetch [--lineage-ota ZIP] [--check] | firmware OTA_ZIP | baseline
 ./nura signing-key [status|adopt WORK|seed WORK]
-./nura kernel [--optional SET] | check | build [--fresh-baseline] | debug-image
+./nura kernel [--optional SET] | kernel73 [--optional venus] | check | build [--fresh-baseline] | debug-image
 ./nura preflight | install [--dry-run] | shutdown | clean [--apply] [--rootfs] | env
 ```
 
@@ -50,6 +50,13 @@ Where things live:
   `RC4_KERNEL_ROOT` (for example `.work/rc4r-build`) or `flows/rc4/build-source/`.
 - `scripts/`: helpers called by `./nura`, indexed in `scripts/README.md`.
   `archive/scripts/`: superseded 6.17/7.0 scripts (see `archive/README.md`).
+  `scripts/nura_container.sh` runs the rootless `./nura` steps (including
+  `kernel73`) in a rootless Podman container (`container/Containerfile`), with
+  the ignored build dirs on one ext4 disk image; `build`, `install` and the
+  other privileged steps are refused there.
+- `flows/k73/`: the 7.3 kernel candidate (`./nura kernel73`, release
+  `7.3.8-sm8150-guacamole-rc5`). RAM-booted for tests only, not installed;
+  see its README for the test scripts.
 - Ignored local inputs: `local/` (host tools, `local/sources/` kernel
   tarball), `platform-tools/`, `ref/lineageos/`, and the firmware and sensor
   tarballs next to their APKBUILDs.
@@ -90,7 +97,10 @@ checking over SSH (`ssh user@172.16.42.1`, USB gadget networking; key auth,
   generations, so compare it with the state before your change, not with
   zero.
 - Phone: `dmesg`, `journalctl -b`, the hardware itself. Reboot into the
-  bootloader with `ssh user@172.16.42.1 'sync; sudo sh -c "sync; reboot bootloader"'`.
+  bootloader by turning Wi-Fi off and running
+  `ssh -t user@172.16.42.1 'sudo systemctl reboot --reboot-argument=bootloader'`
+  (systemd 262 ignores the argument of plain `reboot bootloader`; with the WLAN
+  firmware active the modem stop loses the reboot reason).
 
 ## Kernel upgrades on an installed phone
 

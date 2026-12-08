@@ -18,7 +18,11 @@ The details behind each step (variables, pins, retries) are in
 
 - **Host:** Linux with about 40 GB free, sudo (pmbootstrap uses chroots),
   Clang/LLD 23.x and pahole for the kernel. `./nura prereqs` lists everything
-  that's missing, with the install command for pacman, apt or dnf.
+  that's missing, with the install command for pacman, apt or dnf. The
+  rootless steps (`prereqs`, `fetch`, `firmware`, `baseline`, `kernel`,
+  `kernel73`, `check`, `env`) can also run inside a Podman container with
+  `scripts/nura_container.sh`; `build`, `install` and the other privileged
+  steps are refused there (see `scripts/README.md`).
 - **Lineage 24 OTA zips for guacamole.** They supply the stock DTBO (any
   Lineage 24 build works), plus the firmware and sensor bundles. Those two are
   pinned to the `20261011` (firmware) and `20261102` (sensors) builds.
@@ -89,14 +93,19 @@ JOBS=16 ./nura kernel       # rootless kernel build
   (`DELIVERY.local.json`, boot image) and `.../build/local-debug-phosh/`.
 - A failed build can leave chroots mounted: run `./nura shutdown` before
   retrying.
+- This installs the 7.0 kernel (rc4). The separate 7.3 candidate lives in
+  `flows/k73/` and is only RAM-booted for tests (`./nura kernel73`; see
+  `flows/k73/README.md`); it is not part of this install.
 
 ## 4. Install
 
-Put the phone in fastboot. From Nura:
-`ssh user@172.16.42.1 'sync; sudo sh -c "sync; reboot bootloader"'`. From
-Android: `adb reboot bootloader`. If the phone runs Nura and you want the
-`/home/user` backup, keep it booted for the installer instead: it reboots the
-phone into fastboot after taking the backup.
+Put the phone in fastboot. From Nura: turn Wi-Fi off, then
+`ssh -t user@172.16.42.1 'sudo systemctl reboot --reboot-argument=bootloader'`
+(systemd 262 ignores the argument of plain `reboot bootloader`, and with the
+WLAN firmware active the modem stop is a hard reset that loses the reboot
+reason). From Android: `adb reboot bootloader`. If the phone runs Nura and you
+want the `/home/user` backup, keep it booted for the installer instead: it
+reboots the phone into fastboot after taking the backup.
 
 ```bash
 ./nura preflight            # read-only checklist: host, build, phone
@@ -129,7 +138,9 @@ platform-tools/fastboot flash boot_b flows/rc4/local-storage/build/local-userdat
 platform-tools/fastboot reboot
 ```
 
-Never flash `boot_a`. Android stays on slot `_a`, untouched.
+Never flash `boot_a`. Slot `_a` still holds the old LineageOS system images
+(no data partition); the Linux install lives on `boot_b` and `userdata`
+([docs/DUALBOOT_FEASIBILITY.md](docs/DUALBOOT_FEASIBILITY.md)).
 
 ## After installing
 

@@ -15,26 +15,22 @@ This repository contains the bringup workspace, kernel patches, device tree sour
 > your own unit. Documents describe the state when they were written. No
 > support or warranty is provided ([GPLv3](LICENSE), sections 15–16).
 
-The current working checkpoint is **rc4n with Phosh**: its boot image is
-flashed to `boot_b`, and the rootfs (installed with rc4l on 2026-11-15) lives on
-`userdata`. Speakers, Bluetooth and Wi-Fi work; see
-[workspace status](docs/WORKSPACE_STATUS.md) and
-[the rc4j success record](docs/RC4J_SUCCESS_20261114.md) for verification and
-known issues. `runtime-workspace` remains the prepared build/runtime workspace.
-See [workspace status](docs/WORKSPACE_STATUS.md) before building: local tools,
-chroots, firmware bundles and images are not stored in Git.
+The current working checkpoint is **rc4t with Plasma**: its boot image is
+flashed to `boot_b`, and the rootfs lives on `userdata`. Speakers, Bluetooth
+and Wi-Fi work; see
+[workspace status](docs/WORKSPACE_STATUS.md), the authoritative record of what
+is installed, for verification results and known issues. Local tools, chroots,
+firmware bundles and images are not stored in Git; a fresh clone recreates its
+baseline with `./nura baseline`.
 
 **To build and install from a fresh clone, follow [INSTALL.md](INSTALL.md)** (`./nura`).
 The [build environment and local-input checklist](docs/BUILD_ENVIRONMENT.md)
 has the details behind each step.
-For the original prepared 7.0 netboot setup, run these host scripts in separate terminals
-from its prepared runtime checkout (Bash or fish; no sudo in front):
-
-```sh
-bash scripts/serve_7_0.sh  # leave running; configures USB networking, serves port 10000
-bash scripts/boot_7_0.sh  # Android -> fastboot -> temporary boot of build/7.0/boot.img
-bash scripts/ssh_phone.sh # connect after Phosh starts
-```
+For the original prepared 7.0 netboot setup, see [archive/README.md](archive/README.md):
+`archive/scripts/serve_7_0.sh` (USB networking, NBD server on port 10000) and
+`archive/scripts/boot_7_0.sh` (temporary boot of `build/7.0/boot.img`) are
+superseded and do not run from `archive/` as-is. `scripts/ssh_phone.sh` still
+connects over USB once the phone is up.
 
 The speaker fix is included in the default image. See
 [the 7.0 bring-up report](docs/SM8150_7_0_BRINGUP.md) for build and hardware status.
@@ -62,7 +58,7 @@ uses local userdata; the older camera results do not establish rc4j camera healt
 | **Storage** | 128 GB / 256 GB UFS 3.0 (`/dev/sda` through `/dev/sdf`) |
 | **RAM** | 6 GB / 8 GB / 12 GB LPDDR4X |
 | **Partition Scheme** | Standard Android A/B slot system (non-super) |
-| **Access Method** | USB Ethernet Gadget (`172.16.42.1`) + Wayland/Phosh GUI |
+| **Access Method** | USB Ethernet Gadget (`172.16.42.1`) + Wayland GUI (Phosh or Plasma) |
 
 ---
 
@@ -70,13 +66,13 @@ uses local userdata; the older camera results do not establish rc4j camera healt
 
 | Subsystem | Status | Driver / Implementation | Notes |
 | :--- | :---: | :--- | :--- |
-| **Bootloader (ABL)** | :white_check_mark: Working | Qualcomm ABL | The current rc4n image is flashed to `boot_b` with the ABL-quarantine DTB wrapper and preserves stock DTBO; test images are RAM-booted first with `fastboot boot`; historical setups zeroed DTBO |
+| **Bootloader (ABL)** | :white_check_mark: Working | Qualcomm ABL | The current rc4t image is flashed to `boot_b` with the ABL-quarantine DTB wrapper and preserves stock DTBO; test images are RAM-booted first with `fastboot boot`; historical setups zeroed DTBO |
 | **Display (DRM/KMS)** | :white_check_mark: Working | `panel-samsung-oneplus-dsc` + MSM DPU/DSI | Native 3120x1440 @ 90Hz Command-Mode DSC with 2 slices/packet |
 | **Touchscreen** | :white_check_mark: Working | `samsung,s6sy761` on `&i2c17` (`0x48`) | Powered via PM8150 `ldo17` (3.0V) + GPIO 119 1.8V rail pull-up |
 | **Storage (UFS)** | :white_check_mark: Working | `ufshcd-qcom` | Capped at HS-G3 (kernel patch `0010`): HS-G4 link errors silently dropped writes; rootfs is a pmOS image on `userdata` |
 | **USB Peripheral** | :white_check_mark: Working | `dwc3-qcom` / USB gadget | CDC NCM / RNDIS gadget for SSH (`user@172.16.42.1`) |
 | **USB Host (OTG)** | :white_check_mark: Working | `dwc3-qcom` role switch + PM8150B Type-C / VBUS | Dual-role port managed by `qcom,pmic-typec`; a USB thumb drive enumerates at SuperSpeed and mounts in Files. USB gadget/SSH still works when attached to a PC |
-| **Battery & Charging** | :construction: WIP | `bq27411` gauge + PM8150B SMB5 charger + `guacamole-chgctrl` | Percentage, charging and plugged-in state work (4.35 V / 3 A, kernel patches `0011`, `0012`, `0018`, `0019`); charge policy daemon sets the input limit from the USB-PD contract, DCP 1.8 A, thermal throttling and an optional charge window, and reports the source type; DCP (5 V/1.8 A) and USB-PD 5 V/3 A (15 W) verified; 9 V PD negotiates (kernel patches `0020`–`0024`) but the board never passes 9 V to the PMIC, so 15 W is the ceiling; Warp Charge unsupported |
+| **Battery & Charging** | :construction: WIP | `bq27411` gauge + PM8150B SMB5 charger + `guacamole-chgctrl` | Percentage, charging and plugged-in state work (4.35 V / 3 A, kernel patches `0011`, `0012`, `0018`, `0019`); charge policy daemon sets the input limit from the USB-PD contract, DCP 1.8 A, thermal throttling and an optional charge window, and reports the source type; DCP (5 V/1.8 A) and USB-PD 5 V/3 A (15 W) verified; 9 V PD negotiates (kernel patches `0020`–`0022` and `0024`) but the board never passes 9 V to the PMIC, so 15 W is the ceiling; Warp Charge unsupported |
 | **Auto-rotate** | :white_check_mark: Working | SLPI sensor DSP (SSC) + `hexagonrpcd` + `iio-sensor-proxy` | LSM6DSM accelerometer through the sensor DSP (kernel patch `0017`, SLPI firmware, patched `hexagonrpcd`/`iio-sensor-proxy`, udev mount matrix); Phosh rotates, verified across reboots; Plasma rotates with iio-sensor-proxy 3.9-r101 (fixes KWin's startup claim, verified 2026-11-22; see `flows/rc4/topics/sensors/README.md`); see "Sensors" in `docs/PLAN.md` |
 | **Brightness Sensor** | :white_check_mark: Working | SLPI sensor DSP (SSC) + `iio-sensor-proxy` | Live SSC identifies STK2232 light/proximity (2026-11-14); Phosh automatic brightness works with `ambient-enabled` set to true (off by default); proximity reports but is untested |
 | **Camera** | :construction: Rear working | SM8150 CAMSS / CCI + libcamera | All three rear cameras work in the camera app, including recording (choppy). The main and tele autofocus actuators bind (kernel patch `0075`); focus behaviour is untested. The pop-up front camera is disabled in the device tree; see `docs/FRONT_CAMERA_FEASIBILITY.md` |
@@ -90,7 +86,7 @@ uses local userdata; the older camera results do not establish rc4j camera healt
 | **Video Codec (Venus)** | :test_tube: Experimental | `qcom-venus` (IRIS1, HFI 4.x) | Opt-in kernel set (`./nura kernel --optional venus`, rc4t). Decoder H.264/VP8/VP9/HEVC/MPEG-2, encoder H.264/VP8/HEVC; 1080p H.264/HEVC decode bit-exact through GStreamer `v4l2*dec`, 720p H.264 encode works. Alpine's ffmpeg/mpv lack V4L2 M2M; browsers need a VA-API shim. See `flows/rc4/topics/venus/README.md` |
 | **Wi-Fi** | :white_check_mark: Working | `ath10k_snoc` (WCN3990) | 2.4 and 5 GHz, DHCP and internet; OxygenOS 12-era WLAN firmware + kernel patch `0009`. Factory MAC as the interface address; NetworkManager uses a stable per-network MAC when connected. WoWLAN is armed (magic packet + disconnect; the disconnect wake is verified, magic packet untested); the GTK rekey is offloaded to the firmware during suspend (kernel patch `0078`), so the AP's group rekey no longer wakes the phone |
 | **Bluetooth** | :white_check_mark: Working | `hci_qca` (WCN3990) on UART13 | Scanning and HID devices; stable address from the factory Wi-Fi MAC; audio profiles untested |
-| **Modem / MPSS** | :construction: Detected | Hexagon remoteproc / PAS + IPA v4.1 (`rmnet_ipa0`) | ModemManager detects the modem (QMI over QRTR, IPA data path, kernel patches `0013`–`0016`); SIM, registration, data and calls untested, no SIM fitted yet; see "Wi-Fi, Bluetooth & Modem Bringup" in `docs/PLAN.md` |
+| **Modem / MPSS** | :construction: Detected | Hexagon remoteproc / PAS + IPA v4.1 (`rmnet_ipa0`) | ModemManager detects the modem (QMI over QRTR, IPA data path; see [docs/KERNEL_PATCHES.md](docs/KERNEL_PATCHES.md) for the patch map); SIM, registration, data and calls untested, no SIM fitted yet; see "Wi-Fi, Bluetooth & Modem Bringup" in `docs/PLAN.md` |
 | **Audio** | :white_check_mark: Speakers & Mic | QDSP6 ADSP + 2x NXP TFA9874 (QUAT MI2S) + WCD9340 (SLIMbus) | Stereo speakers and internal mic working via UCM2; earpiece/call audio and speaker protection pending |
 
 ---
@@ -110,7 +106,7 @@ The `s6sy761` digitizer IC on the OnePlus 7 Pro is powered by **PM8150 LDO 17** 
 The loudspeakers are not driven by the WCD9340 codec. Two NXP TFA9874 amplifiers (I2C `0x34` top/earpiece, `0x35` bottom, on `i2c@890000`) receive audio over `QUATERNARY_MI2S_RX` at S24_LE, 48 kHz. Their register profile matches the stock `/vendor/firmware/tfa98xx.cnt`. The WCD9340 on SLIMbus handles the microphones.
 
 ### Download-Mode Cookie and Reboot
-Qualcomm boot firmware sets a download-mode cookie in TCSR at boot, so any reset that Linux does not mark as clean ends in Qualcomm crashdump mode (`05c6:900e`) instead of a reboot. The SCM driver clears the cookie at probe and on clean shutdown, but only when the device tree describes the register with `qcom,dload-mode`. Without it the driver falls back to an SCM call that does not clear the cookie on SM8150, and reboots with Wi-Fi on (the modem hosting the active WLAN firmware) dropped into crashdump mode. The device tree now adds the TCSR syscon at `0x1fc0000` and `qcom,dload-mode = <&tcsr 0x13000>` on the `scm` node, following the OnePlus 7T Pro bringup (`hotdog-linux-bringup` patch `0098`). Reboots with Wi-Fi connected now return to fastboot normally.
+Qualcomm boot firmware sets a download-mode cookie in TCSR at boot, so any reset that Linux does not mark as clean ends in Qualcomm crashdump mode (`05c6:900e`) instead of a reboot. The SCM driver clears the cookie at probe and on clean shutdown, but only when the device tree describes the register with `qcom,dload-mode`. Without it the driver falls back to an SCM call that does not clear the cookie on SM8150, and reboots with Wi-Fi on (the modem hosting the active WLAN firmware) dropped into crashdump mode. The device tree now adds the TCSR syscon at `0x1fc0000` and `qcom,dload-mode = <&tcsr 0x13000>` on the `scm` node, following the OnePlus 7T Pro bringup (`hotdog-linux-bringup` patch `0098`). Reboots with Wi-Fi on no longer end in crashdump mode. To reboot into the bootloader, turn Wi-Fi off first and run `sudo systemctl reboot --reboot-argument=bootloader`: systemd 262 ignores the argument of plain `reboot bootloader` (see "Bootloader Mechanics & DTBO Zeroing" in `docs/PLAN.md`), and with the WLAN firmware active the modem stop is a hard reset that loses the reboot reason. The `guacamole-wlan-down.service` unit that used to bring the link down at shutdown (device r12) is not in the rc4 device package.
 
 ### Wi-Fi and Bluetooth Firmware Source
 > [!NOTE]
@@ -135,7 +131,7 @@ All DSP and radio firmware is closed-source Qualcomm code. These blobs are long-
 | `a640_gmu.bin` | `v2.0.261` | Adreno GPU management unit | `linux-firmware` |
 | `venus.mdt` / `venus.bNN` | `VIDEO.IR.1.2-00035` | Video codec (Venus/IRIS1); only with the experimental `venus` kernel set, shipped in the kernel package | phone's NON-HLOS `modem_b` |
 
-The compute (CDSP) and sensor (SLPI) DSP firmware is not packaged yet; the SLPI image will join this list when sensor work starts.
+The sensor (SLPI) image above ships in the firmware package (the sensor DSP runs on the phone; see the Auto-rotate and brightness rows). The compute (CDSP) DSP firmware is not packaged yet.
 
 The Hexagon DSP images are loaded through the TrustZone peripheral authentication service (PAS), which only accepts images signed by Qualcomm/OnePlus on a production device. An open-source rebuild of those images could not be loaded on retail hardware, so for them the realistic goal is documentation of the firmware interfaces (QMI, WMI, FastRPC) rather than a drop-in replacement.
 
@@ -148,7 +144,6 @@ The Hexagon DSP images are loaded through the TrustZone peripheral authenticatio
 guacamole_nura/
 ├── README.md                       # Main project documentation and status
 ├── base_guacamole_working.dts      # Active working device tree source for OnePlus 7 Pro
-├── pmbootstrap/                    # pmbootstrap source repository
 │
 ├── device/                         # Nura / postmarketOS package recipes
 │   └── testing/
@@ -177,22 +172,32 @@ guacamole_nura/
 │   └── README.md                   # OTA payload firmware dumping guide
 │
 ├── nura                            # Entrypoint for the current flow (./nura help)
-├── flows/rc4/                      # Current kernel recipe, local-userdata build flow, tests
+├── flows/rc4/                      # Installed 7.0 kernel recipe, local-userdata build flow, tests
+├── flows/k73/                      # 7.3 kernel candidate; RAM-booted for tests, not installed
+├── container/                      # Containerfile for the rootless build container
+├── tests/                          # Host tests for the helper scripts
 ├── scripts/                        # Helpers used by ./nura and the flow (see scripts/README.md)
 │   ├── check_prereqs.sh            # Host packages per stage, with install hints
 │   ├── fetch_inputs.sh             # Fetch/verify platform-tools, mkbootimg, avbtool, DTB tools
 │   ├── prepare_temporary_dtb.py    # ABL DTBO-quarantine wrapper DTB
 │   ├── fastboot_boot.sh            # fastboot boot with the ABL stall recovery
+│   ├── nura_container.sh           # Run the rootless ./nura steps in a Podman container
 │   ├── extract_dtb.sh              # ADB tool to extract & decompile live DTB
 │   └── ramoops.sh                  # Dumps pstore logs following kernel panic
 ├── archive/                        # Superseded 6.17/7.0 build and boot scripts (see archive/README.md)
 │
 └── docs/                           # Detailed technical documentation
+    ├── README.md                   # Index: what to read for which purpose
     ├── PLAN.md                     # Bringup roadmap and status
     ├── PORTING.md                  # Kernel space vs user space split, for other distributions
+    ├── WORKSPACE_STATUS.md         # Authoritative record of what runs on the phone
     ├── SM8150_7_0_BRINGUP.md       # v7.0.0-sm8150 port attempt, build evidence and handoff
     └── BRINGUP_GUIDE.md            # Hardware notes and bringup walkthrough
 ```
+
+The pinned `pmaports`/`pmbootstrap` baseline is not in Git: `./nura baseline`
+recreates it in `.work/baseline` (or set `NURA_BASELINE_ROOT` to a preserved
+workspace).
 
 ---
 
@@ -209,5 +214,5 @@ guacamole_nura/
 - [ ] **Sensors**: gyro, magnetometer and compass streams verified on rc4j; validate axes/heading, proximity for calls and light response. IMU temperature remains unverified. See [live sensor evidence](docs/SENSOR_READINESS_20261114.md).
 - [ ] **Camera** (see "Camera" in `docs/PLAN.md`).
 - [ ] **Battery & Charging** (see "Battery & Charging" in `docs/PLAN.md`):
-  - Remove the diagnostic kernel patch `0023`; measure charge current and temperature on PD and DCP with a partly drained battery.
+  - Measure charge current and temperature on PD and DCP with a partly drained battery (the diagnostic Type-C patch of the old 7.0 recipe is already gone from the rc4 recipe).
   - Warp Charge: reverse-engineer the OnePlus fast-charge MCU protocol (see "Battery & Charging" in `docs/PLAN.md`).

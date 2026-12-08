@@ -37,7 +37,7 @@ Seen only with the panel lit when the kernel's final shutdown began.
 | Piece | What it does |
 |---|---|
 | device `4-r22`: `/etc/systemd/system.conf.d/91-nura-watchdog.conf` | `RuntimeWatchdogSec=20s`, `RebootWatchdogSec=30s`. The default 10 min reboot watchdog is beyond qcom_wdt's ~32 s limit and was rejected, so nothing was armed. |
-| device `4-r22`: `/usr/lib/tmpfiles.d/91-nura-fbdev-restore.conf` | `drm_kms_helper.fbdev_emulation=N` after boot: the fbdev console no longer re-initialises the panel when the compositor exits. |
+| device `4-r22`: `/usr/lib/tmpfiles.d/91-nura-fbdev-restore.conf` | `drm_kms_helper.fbdev_emulation=N` after boot: blocks the fbdev mode restore and hotplug handling. It does **not** block the VT-restore un-blank path (`do_unblank_screen` -> `fbcon_blank` -> `drm_fb_helper_blank` -> `drm_client_modeset_dpms`), which can still re-light the panel at compositor exit (source reading of 7.0 and 7.3.8, 2026-12-07). |
 | device `4-r22`: user unit `nura-panel-off-on-exit` (Plasma) | `kscreen-doctor --dpms off` when the session stops, before KWin, so the panel is off during the kernel's final shutdown. |
 | kernel `0079` (rc4r, on `boot_b`) | 60 Hz is the panel's preferred mode, so the console and KWin start in the same mode and no 60 -> 90 Hz modeset happens at shutdown. |
 
@@ -57,12 +57,13 @@ had run, so r22 does not prevent A. Small samples; not proof.
   full panel power cycle (rails off/on, reset, about 45 DCS commands), the same
   as every DPMS-off/on. The 2026-11-21 journal had 3 resets within seconds of 24
   panel inits, all at 90 Hz.
-- **Missing upstream fix:** `dispcc-sm8250.c` (also used for SM8150) lacks
+- **Missing upstream fix in 7.0:** `dispcc-sm8250.c` (also used for SM8150) lacks
   `CLK_OPS_PARENT_ENABLE` on `disp_cc_mdss_pclk0/1_clk_src`; upstream added it
   in `acf7a91d0b0e` ("clk: qcom: dispcc-sm8250: Enable parents for pixel
   clocks"). That is the source of the boot warning
-  `disp_cc_mdss_pclk0_clk_src: rcg didn't update its configuration`. Not yet
-  verified against the upstream commit; candidate for rc4s.
+  `disp_cc_mdss_pclk0_clk_src: rcg didn't update its configuration`.
+  7.3.8 already carries the fix (checked 2026-12-07; no warning in its boot
+  log), so it is a backport candidate for the 7.0 line only.
 - **Shutdown order hypothesis (unconfirmed):** if `apps_smmu` is shut down
   (translation bypassed) before the display, the panel's DCS off/sleep payloads
   are DMA'd through an untranslated address: garbled panel, possibly a secure
@@ -77,9 +78,57 @@ had run, so r22 does not prevent A. Small samples; not proof.
 
 ## Next steps
 
-1. rc4s kernel: backport `acf7a91d0b0e` (after checking it upstream), make
+1. rc4s kernel (7.0 line): backport `acf7a91d0b0e`, make
    ramoops keep the shutdown log, log the panel init stages; then reboot tests.
 2. Observe the device shutdown order (initcall_debug) once pstore keeps it.
 3. Failure A: test whether it needs the logout sound (audio teardown) or the
    panel power cycle.
 4. Force a watchdog bite on purpose to confirm it resets the SoC.
+
+## Update (2026-12-07)
+
+The cause is still open. Evidence: the phone's journal, two saved pstore consoles,
+and the rounds run with the scripts in `flows/k73/`.
+
+- **Power-offs and restarts both fail**, on 7.0 and on 7.3.8. They end while the
+  Plasma session closes or shortly after, before the modem stops. On 6 Dec and
+  7 Dec the phone then started by itself. Its pstore console had survived, so it
+  was a warm reset, with no panic in the log.
+- **Uptime separates the failures.** None of 28 shutdowns within 10 minutes of boot
+  was cut short, and 13 of 22 later ones were. Sleeps, panel cycles, charger plugs
+  and Bluetooth do not separate them. Writing to most of the free memory first did
+  not make short sessions fail (0 of 9).
+- **7.3.8 does not fix it.** It failed in its first power-off test, after 60 minutes,
+  with the rmtfs guard pages (0081) and the larger DPU frame-event pool (0085).
+- **The text console is a suspect.** Several logs end where KWin releases the display
+  or logind restores the VT. In one failure the panel was initialised again 0.3 s
+  after KWin had stopped; none of the 9 clean restarts after it shows that.
+  `fbdev_emulation=N` blocks `drm_fb_helper_set_par()`, but the VT restore also
+  calls `drm_fb_helper_pan_display()`, which is not blocked and switches the
+  display on when no DRM master is active. `flows/k73/fbcon_test.sh` tests whether
+  the console matters.
+- **The runtime watchdog is armed**: systemd pings it on both kernels. In the 7 Dec
+  power-off the next kernel started about 14 s after the last log line, which is
+  early for a watchdog reset.
+- **The sensor DSP is a suspect, not the proven cause.** One pstore console ends with
+  a SLPI watchdog crash 1.9 s after `hexagonrpcd-sdsp` had stopped and 0.8 s after the
+  modem had. Stopping that service alone, 40 minutes after boot, did nothing for five
+  minutes. The restart after that failed too, so its stop during the shutdown is not
+  needed for a failure. That journal ends at the point of failure A, but the phone
+  stayed black as in failure B.
+- **The journal and the pstore console both end too early.** In the reset of 21:55 (after
+  24 minutes) the journal ends at "Stopping User Login Management" and the pstore
+  console 2.1 s before the last heartbeat. The pmsg recording (`shutdown_stream.py`)
+  goes on: rmtfs stops, the modem is stopped 0.8 s later, and the last heartbeat comes
+  0.10 s after that, with the sensor DSP still `running`. So "before the modem stops"
+  above is not established for the other failures; the 20:45 one has the same journal
+  ending. In the console that ends with the SLPI crash, the modem had stopped as well.
+- **New suspect: the modem's power rail.** `guacamole-mss-release` drops the AP's vote
+  on `mss.lvl` at every boot (since rc4o), so nothing holds the rail once the modem is
+  stopped. Every boot in the phone's journal had it, so there is no comparison yet, and
+  it does not explain the link to uptime. `flows/k73/rail_hold.sh` votes for the rail
+  again just before the modem stops. Not tested yet.
+- **Ruled out:** the 75-80% charge window. Failures also came while charging and with no
+  cable, and clean sessions with charging paused.
+- **Grading:** the round scripts read the journal only. A hang after "Journal
+  stopped" (failure B) still counts as clean.

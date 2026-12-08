@@ -1,11 +1,14 @@
 # rc4 topic: iio-sensor-proxy spins one CPU core after Mobile Settings -> Sensors
 
-Status: **root cause identified; the fix is wired into both images** as two
+Status: **root cause identified; the fix is wired into both images and works
+on the phone** as two
 local recipes in `flows/rc4/device/testing/` (iio-sensor-proxy 3.9-r101,
 libssc 0.4.4-r100) with the same plumbing the patched `phoc` has: recipe
 links in the flow, version pins in the install list and `/etc/apk/world`,
-a build-order rule and an installed-rootfs marker check.  **Not built and
-not yet tested on a phone** (no build runs here).  The device package is
+a build-order rule and an installed-rootfs marker check.  Built, installed
+and verified on the phone (r100 under Phosh, r101 under Plasma, 2026-11-22;
+see the update and the r101 section below).
+The device package is
 untouched - no pkgrel bump; the always-on watchdog mitigation from the first
 draft was dropped after review, see "Why not a watchdog".
 

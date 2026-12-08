@@ -24,9 +24,12 @@ Alternatively, run a complete block with `bash -c 'source ./build-env.local.sh;
 <commands>'`. Do not source `build-env.local.sh` directly in fish: it uses Bash
 syntax, and environment changes in a child Bash do not propagate back to fish.
 
-`build-env.local.sh` is ignored and remains machine-specific. The baseline is a
-separate, preserved runtime workspace (the one that produced the rc2/rc3
-images), and the public key is usually `~/.ssh/id_ed25519.pub`. The baseline is
+`build-env.local.sh` is ignored and remains machine-specific. The baseline is
+either a separate, preserved runtime workspace (the one that produced the
+rc2/rc3 images), or — on a fresh clone — the `.work/baseline` that
+`./nura baseline` recreates from public sources; leave `NURA_BASELINE_ROOT`
+unset to use the fresh one. The public key is usually
+`~/.ssh/id_ed25519.pub`. The baseline is
 read-only; it supplies the pinned pmaports, pmbootstrap and older APK inputs,
 while this checkout owns the current recipes and candidate outputs.
 
@@ -170,6 +173,7 @@ pinned 1.7.2 binaries. The same OTA is the input for
 | `flows/local-storage/device/testing/firmware-oneplus-guacamole/firmware-oneplus-guacamole-24.0-20261011.tar.gz` | rootfs | Local firmware bundle pinned in that directory's APKBUILD; regeneration: `scripts/extract_lineage_firmware.py` |
 | `flows/rc4/device/testing/device-oneplus-guacamole/guacamole-sensors-20261102.tar.gz` | rootfs | Sensor files bundle pinned in that directory's APKBUILD; regeneration: `scripts/prepare_sensor_bundle.py` |
 | `flows/rc4/optional/venus/guacamole-venus.tar.gz` | optional kernel set | Only for `./nura kernel --optional venus` (experimental). Venus video firmware from the phone's NON-HLOS `modem_b`, pinned in that directory's `SHA512SUMS`; pack it with `scripts/prepare_venus_bundle.py` (see `flows/rc4/topics/venus/README.md`) |
+| `local/sources/linux-7.3.8.tar.xz` | 7.3 kernel candidate | Mainline tarball from kernel.org, put there by hand; SHA-512 pinned in `flows/k73/linux-postmarketos-qcom-sm8150/APKBUILD` (only for `./nura kernel73`; see `flows/k73/README.md`) |
 
 The kernel build needs host Clang/LLD 23.x and pahole. A newer Clang patch
 release only changes the `CONFIG_*_VERSION` strings in `.config`; compare
@@ -265,6 +269,17 @@ and manifest; `.../local-userdata-nura/` for a `--pmaports-ref` build) and the
 rootfs path specified by `NURA_LOCAL_ROOTFS_IMAGE`.
 These commands do not flash the phone. Hardware readiness remains a separate
 check.
+
+## Build container
+
+`scripts/nura_container.sh` runs the rootless `./nura` steps (`prereqs`,
+`fetch`, `firmware`, `baseline`, `kernel`, `kernel73`, `check`, `env`) inside a
+rootless Podman container built from `container/Containerfile`, with the
+ignored build directories on one ext4 disk image under `.work/` (Podman cannot
+store them on a virtiofs share). `./nura build`, `install`, `shutdown`,
+`clean`, `debug-image`, `preflight` and `signing-key` are refused there: they
+need real root or the phone. `scripts/nura_container.sh` without arguments
+prints its usage.
 
 ## Installing a fresh rootfs onto the phone
 

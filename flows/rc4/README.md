@@ -1,11 +1,12 @@
 # rc4 integration
 
-**rc4t (optional, EXPERIMENTAL, not built yet):** the SM8150 Venus video
-codec as an opt-in kernel set, `optional/venus` (49 patches: the AOSPA
-raphael IRIS1 series backported from 7.2, plus guacamole enablement and the
-board's firmware). Not in the default build; enable with
-`./nura kernel --optional venus`. See `optional/README.md` and
-`topics/venus/README.md`.
+**rc4t (optional, EXPERIMENTAL; on `boot_b` since 2026-11-25):** the SM8150
+Venus video codec as an opt-in kernel set, `optional/venus` (49 patches: the
+AOSPA raphael IRIS1 series backported from 7.2, plus guacamole enablement and
+the board's firmware). Not in the default build; enable with
+`./nura kernel --optional venus`. Built, installed on the phone and working;
+see `optional/README.md`, `topics/venus/README.md` and
+`docs/WORKSPACE_STATUS.md`.
 
 **rc4r (2026-11-23):** patch 0079 (panel prefers 60 Hz, pkgrel 20) is on
 `boot_b`; device 4-r22 adds the qcom_wdt watchdog and the reboot-hang
@@ -38,11 +39,12 @@ recorded in `docs/RC4J_SUCCESS_20261114.md`. The release notes are
 ```
 flows/rc4/
   device/testing/linux-postmarketos-qcom-sm8150/   rc4 kernel recipe (isolated copy)
-      APKBUILD                                     pkgrel=5, release -guacamole-rc4
+      APKBUILD                                     release -guacamole-rc4 (pkgrel bumps per candidate)
       0001-0041-*.patch                            byte-identical to rc3
       0044-0058-*.patch                            the reviewed rc4 additions
+      0059-0079-*.patch                            later candidates (rc4k-rc4r)
       config-postmarketos-qcom-sm8150.aarch64      rc3 config + the reviewed delta
-  device/testing/device-oneplus-guacamole/         rc4 device package (pkgrel=15)
+  device/testing/device-oneplus-guacamole/         rc4 device package (pkgrel bumps per candidate)
       guacamole-mss-release{,.service}             installed, NOT enabled
   integration/
       config.fragment                              one merged config delta
@@ -123,6 +125,7 @@ shapes: outside the state, dangling, or pointing at another tree).
 | 0057 | `arm64-dts-guacamole-displayport-video` | displayport dts 0001 (DP video works on hardware; docks blocked by USB-PD, see `docs/NURA_RC4.md` §0) |
 | 0058 | `arm64-dts-guacamole-displayport-audio-link` | displayport dts 0002 |
 | 0059 | `slimbus-qcom-ngd-wait-5s-for-qmi` | **rc4b**, omarchy slim-ngd-pd-up-race (QMI-wait half); mic test, not a proven fix |
+| 0060-0077 | later candidates (rc4k-rc4r): Type-C/PD PHY and TCPM fixes, msm DisplayPort and GPU recovery, PON reboot modes, GPU VA alignment, NFC, rear-camera autofocus and CAMSS recovery | the recipe directory; the map is `docs/KERNEL_PATCHES.md` |
 | 0078 | `wifi-ath10k-offload-gtk-rekey-during-wow` | **rc4q**, Wi-Fi GTK rekey offload during WoWLAN suspend; installed 2026-11-23 (`topics/wifi-wowlan`) |
 | 0079 | `drm-panel-samsung-oneplus-dsc-prefer-60hz` | **rc4r**, 60 Hz preferred, control-display byte by refresh rate; on `boot_b` 2026-11-23 (`topics/reboot-hang`) |
 

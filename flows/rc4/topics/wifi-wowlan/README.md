@@ -35,9 +35,7 @@ Kernel patch `0078-wifi-ath10k-offload-gtk-rekey-during-wow.patch` adds it:
 * `WIPHY_WOWLAN_SUPPORTS_GTK_REKEY` is advertised.
 
 The wire format was cross-checked against ath11k and Qualcomm's Android driver
-(qcacld-3.0). The research write-up is at
-`/home/alaghar/Docs/ath10k-gtk-rekey-offload-research.md` (outside this
-repository).
+(qcacld-3.0). The research write-up is kept outside this repository.
 
 The patch is in the "rc4q" candidate: `flows/rc4/device/testing/linux-postmarketos-qcom-sm8150/`,
 APKBUILD `pkgrel=19`.
