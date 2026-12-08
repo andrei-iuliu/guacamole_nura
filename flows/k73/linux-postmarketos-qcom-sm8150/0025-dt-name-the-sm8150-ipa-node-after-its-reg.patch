@@ -1,0 +1,17 @@
+Nura-Category: device-dt
+Nura-Origin: nura local 7.0 bring-up
+Upstream-Status: n/a: IPA node is fork-only (absent in mainline v7.2)
+---
+diff --git a/arch/arm64/boot/dts/qcom/sm8150.dtsi b/arch/arm64/boot/dts/qcom/sm8150.dtsi
+index 57dc2c4..9541bfc 100644
+--- a/arch/arm64/boot/dts/qcom/sm8150.dtsi
++++ b/arch/arm64/boot/dts/qcom/sm8150.dtsi
+@@ -2188,7 +2188,7 @@ crypto: crypto@1dfa000 {
+ 			interconnect-names = "memory";
+ 		};
+ 
+-		ipa: ipa@1e00000 {
++		ipa: ipa@1e40000 {
+ 			compatible = "qcom,sm8150-ipa";
+ 
+ 			iommus = <&apps_smmu 0x520 0x0>,

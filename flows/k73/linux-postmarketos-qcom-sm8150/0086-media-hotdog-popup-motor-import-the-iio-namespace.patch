@@ -1,0 +1,17 @@
+Subject: [PATCH] media: hotdog-popup-motor: import the IIO namespace
+
+v7.3 requires IIO_CONSUMER for the IIO consumer functions.
+
+Nura-Category: local-workaround
+Nura-Origin: nura 7.3 port
+Upstream-Status: out-of-tree driver
+---
+diff --git a/drivers/media/platform/qcom/hotdog-popup-motor.c b/drivers/media/platform/qcom/hotdog-popup-motor.c
+index 07aa6a3..f73ab72 100644
+--- a/drivers/media/platform/qcom/hotdog-popup-motor.c
++++ b/drivers/media/platform/qcom/hotdog-popup-motor.c
+@@ -843,3 +843,4 @@ module_platform_driver(hotdog_popup_driver);
+ MODULE_AUTHOR("Robin Snyders");
+ MODULE_DESCRIPTION("OnePlus hotdog pop-up camera motor bring-up driver");
+ MODULE_LICENSE("GPL");
++MODULE_IMPORT_NS("IIO_CONSUMER");

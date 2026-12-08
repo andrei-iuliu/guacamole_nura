@@ -1,0 +1,57 @@
+Subject: [PATCH] regulator: qcom-rpmh: do not read rails on SM8150
+
+v7.1 began to read the bootloader state of each rail. On an SM8150 phone these
+reads timed out after 10 s each. Skip them there, as before v7.1.
+
+Nura-Category: local-workaround
+Nura-Origin: nura 7.3 port; problem reported in RealJohnGalt/guacamoles_nura
+Upstream-Status: not submitted
+---
+diff --git a/drivers/regulator/qcom-rpmh-regulator.c b/drivers/regulator/qcom-rpmh-regulator.c
+index 7db5730..2c4e147 100644
+--- a/drivers/regulator/qcom-rpmh-regulator.c
++++ b/drivers/regulator/qcom-rpmh-regulator.c
+@@ -9,6 +9,7 @@
+ #include <linux/kernel.h>
+ #include <linux/module.h>
+ #include <linux/of.h>
++#include <linux/of_platform.h>
+ #include <linux/platform_device.h>
+ #include <linux/slab.h>
+ #include <linux/string.h>
+@@ -254,6 +255,16 @@ static int rpmh_regulator_vrm_set_voltage_sel(struct regulator_dev *rdev,
+ 					selector > vreg->voltage_selector);
+ }
+ 
++/*
++ * RPMh read requests for PM8150L and PM8009 rails were seen to time out on an
++ * SM8150 phone: 10 s each, with the request still on the stack when the reply
++ * is given up on. Do without the bootloader state there, as before v7.1.
++ */
++static bool rpmh_regulator_can_read(void)
++{
++	return !of_machine_is_compatible("qcom,sm8150");
++}
++
+ static int _rpmh_regulator_vrm_get_voltage(struct regulator_dev *rdev, int *uV)
+ {
+ 	struct rpmh_vreg *vreg = rdev_get_drvdata(rdev);
+@@ -276,7 +287,7 @@ static int rpmh_regulator_vrm_get_voltage_sel(struct regulator_dev *rdev)
+ 	struct rpmh_vreg *vreg = rdev_get_drvdata(rdev);
+ 	int ret, uV = 0;
+ 
+-	if (vreg->voltage_selector < 0) {
++	if (vreg->voltage_selector < 0 && rpmh_regulator_can_read()) {
+ 		ret = _rpmh_regulator_vrm_get_voltage(rdev, &uV);
+ 		if (!ret && uV != 0)
+ 			vreg->voltage_selector = regulator_map_voltage_linear_range(rdev,
+@@ -595,6 +606,9 @@ static int rpmh_regulator_determine_initial_mode(struct rpmh_vreg *vreg)
+ 	int ret, pmic_mode, mode;
+ 	int sts;
+ 
++	if (!rpmh_regulator_can_read())
++		return 0;
++
+ 	ret = rpmh_read(vreg->dev, &cmd);
+ 	if (ret) {
+ 		dev_err(vreg->dev, "failed to read ENABLE status ret = %d\n", ret);

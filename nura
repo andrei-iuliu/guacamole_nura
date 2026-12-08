@@ -11,6 +11,7 @@
 #   ./nura kernel [--optional NAME]      build the rc4 kernel (rootless); --optional
 #                                        adds a set from flows/rc4/optional (e.g. venus,
 #                                        EXPERIMENTAL), also via NURA_KERNEL_OPTIONAL
+#   ./nura kernel73 [--optional venus]    build the 7.3 kernel (flows/k73, RAM-tested)
 #   ./nura check                         read-only recipe + rootfs preflight
 #   ./nura build [--pmaports-ref REF] [--fresh-baseline] [--authorized-key KEY]
 #                [--refresh-kernel]       build rootfs + boot image (pmbootstrap, sudo);
@@ -155,6 +156,7 @@ PY
         ;;
 
     kernel) exec bash "$REPO/flows/rc4/scripts/rc4.sh" kernel "$@" ;;
+    kernel73) exec bash "$REPO/flows/k73/build.sh" "$@" ;;
 
     check)
         bash "$REPO/flows/rc4/scripts/rc4.sh" check

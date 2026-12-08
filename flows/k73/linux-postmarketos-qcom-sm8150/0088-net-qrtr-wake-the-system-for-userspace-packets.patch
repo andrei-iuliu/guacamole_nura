@@ -1,0 +1,136 @@
+Subject: [PATCH] net: qrtr: wake the system for userspace packets
+
+The modem reports an incoming call or SMS as a QMI indication over
+QRTR, which ModemManager reads from a QRTR socket. During suspend to
+idle the GLINK interrupt still fires, since it is requested with
+IRQF_NO_SUSPEND, and the packet is queued on the socket; nothing
+reports a wakeup event, so the system stays suspended with userspace
+frozen and the call rings out unnoticed.
+
+Let an endpoint name a device to report wakeup events on, and report a
+hard wakeup with pm_wakeup_dev_event() when a data packet from that
+endpoint is queued on a socket owned by userspace. Control packets and
+packets for kernel sockets do not wake the system: the name service and
+in-kernel QMI clients such as ath10k's WLFW keep talking to the remotes
+while devices suspend. Decide before queueing the skb, since the socket
+owns it afterwards.
+
+In the SMD/GLINK transport, use the rpmsg device of the IPCRTR channel.
+It is wakeup capable but disabled by default; userspace opts in through
+power/wakeup for the remotes it wants to be woken by, typically the
+modem.
+
+Nura-Category: upstream-fix
+Nura-Origin: nura 7.3 port; net-next RFC by Filippo Falezza, ported by Robin Snyders <robin@snyders.xyz> via RealJohnGalt/guacamoles_nura
+Upstream-Status: net-next RFC (October 2026), not merged
+---
+diff --git a/net/qrtr/af_qrtr.c b/net/qrtr/af_qrtr.c
+--- a/net/qrtr/af_qrtr.c
++++ b/net/qrtr/af_qrtr.c
+@@ -462,6 +462,7 @@
+ 	size_t size;
+ 	unsigned int ver;
+ 	size_t hdrlen;
++	bool wake;
+ 
+ 	if (len == 0 || len & 3)
+ 		return -EINVAL;
+@@ -555,11 +556,27 @@
+ 		if (!ipc)
+ 			goto err;
+ 
++		/*
++		 * If userspace is frozen for a system suspend, nothing reads
++		 * this packet until something else wakes the system: an
++		 * incoming call or message would go unnoticed. Let the
++		 * endpoint wake the system, if wakeup is enabled for it.
++		 * Kernel sockets (the name service, in-kernel QMI clients)
++		 * are served while suspending, and their traffic must not
++		 * abort the suspend. Decide before queueing: once queued,
++		 * the skb belongs to the socket and may already be freed.
++		 */
++		wake = ep->wakeup_dev && cb->type == QRTR_TYPE_DATA &&
++		       !ipc->sk.sk_kern_sock;
++
+ 		if (sock_queue_rcv_skb(&ipc->sk, skb)) {
+ 			qrtr_port_put(ipc);
+ 			goto err;
+ 		}
+ 
++		if (wake)
++			pm_wakeup_dev_event(ep->wakeup_dev, 0, true);
++
+ 		qrtr_port_put(ipc);
+ 	}
+ 
+diff --git a/net/qrtr/qrtr.h b/net/qrtr/qrtr.h
+--- a/net/qrtr/qrtr.h
++++ b/net/qrtr/qrtr.h
+@@ -4,6 +4,7 @@
+ 
+ #include <linux/types.h>
+ 
++struct device;
+ struct sk_buff;
+ 
+ /* endpoint node id auto assignment */
+@@ -12,6 +13,8 @@
+ /**
+  * struct qrtr_endpoint - endpoint handle
+  * @xmit: Callback for outgoing packets
++ * @wakeup_dev: Device to report a wakeup event on when a data packet from
++ *	this endpoint is queued for a userspace socket, or NULL
+  *
+  * The socket buffer passed to the xmit function becomes owned by the endpoint
+  * driver.  As such, when the driver is done with the buffer, it should
+@@ -19,6 +22,7 @@
+  */
+ struct qrtr_endpoint {
+ 	int (*xmit)(struct qrtr_endpoint *ep, struct sk_buff *skb);
++	struct device *wakeup_dev;
+ 	/* private: not for endpoint use */
+ 	struct qrtr_node *node;
+ };
+diff --git a/net/qrtr/smd.c b/net/qrtr/smd.c
+--- a/net/qrtr/smd.c
++++ b/net/qrtr/smd.c
+@@ -4,6 +4,7 @@
+  * Copyright (c) 2013, The Linux Foundation. All rights reserved.
+  */
+ 
++#include <linux/device.h>
+ #include <linux/module.h>
+ #include <linux/skbuff.h>
+ #include <linux/rpmsg.h>
+@@ -68,10 +69,20 @@
+ 	qdev->channel = rpdev->ept;
+ 	qdev->dev = &rpdev->dev;
+ 	qdev->ep.xmit = qcom_smd_qrtr_send;
++	qdev->ep.wakeup_dev = &rpdev->dev;
++
++	/*
++	 * Packets from the remote, such as an incoming call or SMS from the
++	 * modem, may wake the system. Keep it disabled by default, so that
++	 * userspace enables it only for the remotes it wants to be woken by.
++	 */
++	device_set_wakeup_capable(&rpdev->dev, true);
+ 
+ 	rc = qrtr_endpoint_register(&qdev->ep, QRTR_EP_NID_AUTO);
+-	if (rc)
++	if (rc) {
++		device_init_wakeup(&rpdev->dev, false);
+ 		return rc;
++	}
+ 
+ 	dev_set_drvdata(&rpdev->dev, qdev);
+ 
+@@ -87,6 +98,9 @@
+ 	qrtr_endpoint_unregister(&qdev->ep);
+ 
+ 	dev_set_drvdata(&rpdev->dev, NULL);
++
++	/* May sleep: only after the callback can no longer find the endpoint. */
++	device_init_wakeup(&rpdev->dev, false);
+ }
+ 
+ static const struct rpmsg_device_id qcom_smd_qrtr_smd_match[] = {

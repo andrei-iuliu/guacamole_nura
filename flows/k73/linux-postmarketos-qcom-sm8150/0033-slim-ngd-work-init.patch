@@ -1,0 +1,83 @@
+Subject: [PATCH] slimbus: qcom-ngd: order controller setup before callbacks
+
+qcom_slim_ngd_ctrl_probe() registers the LPASS SSR notifier before the
+controller locks, completions and ngd_up_work exist, and allocates the
+PDR handle before the child device exists. pdr_add_lookup() queues the
+PDR locator immediately, and an ADSP that is already up can schedule
+ngd_up_work before the child probe. The controller is devm_kzalloc()ed,
+so that schedules a zeroed work_struct; the notification is lost and
+qcom_slim_ngd_enable() never runs. The WCD9340 is not enumerated, the
+whole sound card fails to register, and the TFA9874 speaker links are
+lost with it.
+
+The child probe has the mirror problem: it registers the QMI service
+lookup before creating the master workqueue and initialising m_work.
+The QMI response can complete qmi_up, wake ngd_up_work and enter
+slim_register_controller() while the master worker is still NULL.
+of_qcom_slim_ngd_register() assigns ngd->base only after the synchronous
+child probe returns, so the worker could also reach the register window
+with base unset.
+
+Initialise the controller locks, completions and ngd_up_work before the
+SSR notifier is registered; create m_work and mwq before the QMI lookup
+can publish qmi_up; and assign ngd->base before platform_device_add()
+runs the child probe. The child probe keeps its own QMI and master-worker
+error unwind so a failed probe does not leave a queue behind.
+
+On the controller error path, release PDR and unregister SSR before
+cancelling ngd_up_work, so no callback can queue it again after the
+cancel. The normal child remove path unregisters both callbacks and then
+cancels the work before tearing the controller down.
+
+The QMI wait stays at one second. The original user dmesg shows a
+"QMI wait timeout" at 220.199638, but that single early timeout is
+consistent with the ordering races above and does not by itself show
+that the one-second wait is too short. Raising it is a separate policy
+change and is not included here.
+
+Reference: omarchy-mobile f702f68 devices/oneplus7pro/kernel/audio/
+slim-ngd-pd-up-race.patch (ordering hunk only). The adjacent ordering
+and cleanup changes follow the upstream qcom-ngd-ctrl series
+("Fix probe error path ordering", "Register callbacks after creating
+the ngd", "Initialize controller resources in controller") without
+taking its platform-driver/unregister refactor.
+Nura-Category: upstream-fix
+Nura-Origin: omarchy-mobile f702f688 slim-ngd-pd-up-race (1/2)
+Upstream-Status: partial in v7.2: workqueue/SSR order landed; ngd->base order and cancel_work_sync did not
+---
+diff --git a/drivers/slimbus/qcom-ngd-ctrl.c b/drivers/slimbus/qcom-ngd-ctrl.c
+index 6e89415..beeb598 100644
+--- a/drivers/slimbus/qcom-ngd-ctrl.c
++++ b/drivers/slimbus/qcom-ngd-ctrl.c
+@@ -1542,14 +1542,21 @@ static int of_qcom_slim_ngd_register(struct device *parent,
+ 		platform_device_set_of_node(ngd->pdev, node);
+ 		ctrl->ngd = ngd;
+ 
++		/*
++		 * platform_device_add() probes the child synchronously and the
++		 * QMI service can complete qmi_up during that probe, waking
++		 * ngd_up_work. Make the register window valid before that.
++		 */
++		ngd->base = ctrl->base + ngd->id * data->offset +
++					(ngd->id - 1) * data->size;
++
+ 		ret = platform_device_add(ngd->pdev);
+ 		if (ret) {
+ 			platform_device_put(ngd->pdev);
+ 			kfree(ngd);
++			ctrl->ngd = NULL;
+ 			return ret;
+ 		}
+-		ngd->base = ctrl->base + ngd->id * data->offset +
+-					(ngd->id - 1) * data->size;
+ 
+ 		return 0;
+ 	}
+@@ -1686,6 +1693,7 @@ static void qcom_slim_ngd_ctrl_remove(struct platform_device *pdev)
+ 
+ 	pdr_handle_release(ctrl->pdr);
+ 	qcom_unregister_ssr_notifier(ctrl->notifier, &ctrl->nb);
++	cancel_work_sync(&ctrl->ngd_up_work);
+ 
+ 	qcom_slim_ngd_unregister(ctrl);
+ 

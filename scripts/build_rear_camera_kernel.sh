@@ -98,7 +98,7 @@ if (( ${#OPTIONAL_SETS[@]} )); then
     done | sha256sum | cut -d' ' -f1)"
 fi
 if [[ ! -d "$SOURCE" ]]; then
-    tar xzf "$STATE/$TARBALL" -C "$STATE"
+    tar xf "$STATE/$TARBALL" -C "$STATE"
     for patch in "$RECIPE"/0*.patch; do
         flags=()
         [[ "${patch##*/}" < 0028 ]] || flags=(--fuzz=0)

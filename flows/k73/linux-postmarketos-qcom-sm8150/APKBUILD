@@ -1,0 +1,260 @@
+# Nura 7.3 kernel; release 7.3.8-sm8150-guacamole-rc5. See flows/k73/README.md.
+# Mainline 7.3.8, the guacamole parts of the 7.0 fork (0000-*), the rc4 patches
+# under their rc4 numbers, and the fixes 0080-0089.
+# Co-Maintainer: Viola Guerrera <guerrera.nicola@gmail.com>
+maintainer="Pan Ortiz <panjeoc@proton.me>"
+_flavor="postmarketos-qcom-sm8150"
+pkgname=linux-$_flavor
+pkgver=7.3.8
+pkgrel=0
+pkgdesc="Mainline kernel with OnePlus 7 Pro (SM8150) support"
+arch="aarch64"
+_carch="arm64"
+url="https://kernel.org"
+license="GPL-2.0-only"
+options="!strip !check !tracedeps
+	pmb:cross-native
+	pmb:kconfigcheck-nftables
+	"
+makedepends="
+	bison
+	clang
+	elfutils-dev
+	findutils
+	flex
+	linux-headers
+	lld
+	llvm
+	openssl-dev
+	pahole
+	perl
+	postmarketos-installkernel
+	python3
+	"
+
+# Source
+source="
+	https://cdn.kernel.org/pub/linux/kernel/v7.x/linux-$pkgver.tar.xz
+	config-$_flavor.$arch
+	0000-1-arm64-dts-sm8150-oneplus-guacamole-base.patch
+	0000-2-net-ipa-add-ipa-v4.1.patch
+	0000-3-arm64-dts-sm8150-drop-the-mdss-reset.patch
+	0000-4-asoc-qcom-add-the-sm8150-machine-driver.patch
+	0000-5-of-property-link-remote-endpoint-to-the-port.patch
+	0000-6-power-supply-qcom-smbx-keep-the-7.0-driver.patch
+	0004-drm-msm-enable-native-guacamole-dsc-panel.patch
+	0005-input-s6sy761-add-optional-reset-gpio.patch
+	0006-i2c-qcom-geni-fifo-mode.patch
+	0007-asoc-codecs-add-tfa9874-speaker-amplifier-driver.patch
+	0008-asoc-sm8150-add-quaternary-mi2s-speaker-backend.patch
+	0009-ath10k-wcn3990-skip-quiet-mode.patch
+	0010-ufs-qcom-cap-sm8150-at-hs-g3.patch
+	0011-power-supply-qcom-smbx-smb5-limits-and-aicl.patch
+	0012-power-supply-bq27xxx-report-full-only-while-supplied.patch
+	0015-net-ipa-bound-gsi-trans-commit-wait.patch
+	0017-misc-fastrpc-allocate-sensors-messages-from-the-reserved-pool.patch
+	0018-power-supply-qcom-smbx-select-usb3-sdp-current.patch
+	0019-power-supply-qcom-smbx-expose-input-current-limit.patch
+	0020-power-supply-qcom-smbx-continuous-5v-to-12v-input-window.patch
+	0021-usb-typec-qcom-pmic-typec-count-vbus-above-vsafe0v-as-present.patch
+	0022-power-supply-qcom-smbx-follow-the-type-c-source-current-limit.patch
+	0024-usb-typec-qcom-pmic-typec-exit-the-sink-state-on-cc-only.patch
+	0025-dt-name-the-sm8150-ipa-node-after-its-reg.patch
+	0026-arm64-dts-add-the-nura-guacamole-board-delta.patch
+	0027-arm64-dts-enable-guacamole-speaker-bus.patch
+	0028-media-camss-sm8150-rebase.patch
+	0029-media-guacamole-rear-sensors-and-lenses.patch
+	0030-arm64-dts-guacamole-three-rear-cameras.patch
+	0031-i2c-qcom-cci-initialize-all-master-completions.patch
+	0032-smb5-readback.patch
+	0033-slim-ngd-work-init.patch
+	0034-fastrpc-freezable-wait.patch
+	0035-s6sy761-resume-irq.patch
+	0037-dsi-cmd-frame-sync.patch
+	0038-arm64-dts-guacamole-rear-flash-bringup.patch
+	0039-input-aw8697-kconfig-makefile.patch
+	0040-input-aw8697-haptics.patch
+	0041-arm64-dts-guacamole-haptics-alert-slider.patch
+	0044-soc-qcom-guacamole-mss-vote.patch
+	0045-ath10k-snoc-wmi-key-ack.patch
+	0046-asoc-q6afe-dai-displayport-rx-input-widget.patch
+	0047-asoc-sm8150-accept-displayport-backend.patch
+	0048-asoc-sm8150-prepare-dp-codec-dai-before-afe-start.patch
+	0049-asoc-qdsp6-q6afe-split-port-config-and-start-errors.patch
+	0050-asoc-qdsp6-q6afe-send-dp-stream-and-controller-index.patch
+	0051-input-misc-add-goodix-fp.patch
+	0052-iio-magnetometer-add-mxm1120.patch
+	0053-media-i2c-add-imx471.patch
+	0054-media-qcom-add-oneplus-hotdog-popup-motor.patch
+	0055-arm64-dts-guacamole-fingerprint.patch
+	0056-arm64-dts-guacamole-popup-camera.patch
+	0057-arm64-dts-guacamole-displayport-video.patch
+	0058-arm64-dts-guacamole-displayport-audio-link.patch
+	0059-slimbus-qcom-ngd-wait-5s-for-qmi.patch
+	0060-usb-typec-qcom-pmic-typec-pdphy-always-return-rx-buffer.patch
+	0061-usb-typec-qcom-pmic-typec-vsafe0v-fallback-only-as-sink.patch
+	0062-usb-typec-tcpm-reset-hard-reset-budget-on-unattach.patch
+	0063-usb-typec-qcom-pmic-typec-reread-vbus-leaving-sink.patch
+	0065-usb-typec-qcom-pmic-typec-hide-reattach-during-power-role-swap.patch
+	0066-usb-typec-tcpm-tolerate-one-data-role-mismatch-per-attach.patch
+	0067-drm-msm-dp-reapply-and-reread-edid-in-get-modes.patch
+	0072-arm64-dts-guacamole-pon-reboot-modes.patch
+	0073-drm-msm-align-kernel-managed-gpu-va-to-64k.patch
+	0074-arm64-dts-guacamole-nfc.patch
+	0075-arm64-dts-guacamole-rear-autofocus.patch
+	0076-media-i2c-lc898217xc-balance-runtime-pm-and-free-controls-last.patch
+	0077-media-qcom-camss-csid-recover-from-a-reset-timeout.patch
+	0078-wifi-ath10k-offload-gtk-rekey-during-wow.patch
+	0079-drm-panel-samsung-oneplus-dsc-prefer-60hz.patch
+	0080-arm64-dts-guacamole-describe-the-connector-vbus-supply.patch
+	0081-arm64-dts-guacamole-reserve-guard-pages-around-rmtfs.patch
+	0082-power-supply-qcom-smbx-watchdog-address-and-iio-namespace.patch
+	0083-regulator-qcom-rpmh-do-not-read-rails-on-sm8150.patch
+	0084-drm-msm-a6xx-program-gbif-qsb-sides-on-a640.patch
+	0085-drm-msm-dpu-enlarge-the-frame-event-pool.patch
+	0086-media-hotdog-popup-motor-import-the-iio-namespace.patch
+	0087-wifi-ath10k-reclaim-the-msa-regions-once-the-modem-is-down.patch
+	0088-net-qrtr-wake-the-system-for-userspace-packets.patch
+	0089-arm64-dts-guacamole-usb-c-audio-accessory-mode.patch
+"
+builddir="$srcdir/linux-$pkgver"
+
+prepare() {
+	default_prepare
+	cp "$srcdir/config-$_flavor.$arch" .config
+}
+
+build() {
+	unset LDFLAGS
+	make ARCH="$_carch" LLVM=1 \
+		KBUILD_BUILD_VERSION="$((pkgrel + 1 ))-$_flavor"
+}
+
+package() {
+	if [ -e "$builddir/arch/$_carch/boot/vmlinuz.efi" ]; then
+		# ZBOOT EFI decompressor for EFI booting
+		install -Dm644 "$builddir/arch/$_carch/boot/vmlinuz.efi" \
+			"$pkgdir/boot/linux.efi"
+
+		# Old GZIP'd kernel image for boot.img compatibility
+		install -Dm644 "$builddir/arch/$_carch/boot/vmlinuz" \
+			"$pkgdir/boot/vmlinuz"
+	else
+		echo "WARNING: CONFIG_ZBOOT not enabled!"
+		install -Dm644 "$builddir/arch/$_carch/boot/Image.gz" \
+			"$pkgdir/boot/vmlinuz"
+	fi
+
+	make modules_install \
+		ARCH="$_carch" \
+		LLVM=1 \
+		INSTALL_PATH="$pkgdir"/boot/ \
+		INSTALL_MOD_PATH="$pkgdir/usr" \
+		INSTALL_MOD_STRIP=1
+
+	# Individual DTB targets do not produce dtbs-list for dtbs_install.
+	install -Dm644 -t "$pkgdir"/boot/dtbs/qcom \
+		"$builddir"/arch/arm64/boot/dts/qcom/sm8150-oneplus-guacamole*.dtb
+
+	rm "$pkgdir"/usr/lib/modules/*/build
+
+	install -D "$builddir"/include/config/kernel.release \
+		"$pkgdir"/usr/share/kernel/$_flavor/kernel.release
+
+	# Optional kernel sets (flows/k73/optional, e.g. the experimental venus
+	# set): the rootless builder stages a marker and any firmware here only
+	# when a set was requested.  A plain build has no nura-optional dir.
+	if [ -d "$builddir"/nura-optional ]; then
+		install -Dm644 "$builddir"/nura-optional/optional-sets \
+			"$pkgdir"/usr/share/kernel/$_flavor/optional-sets
+		if [ -d "$builddir"/nura-optional/firmware ]; then
+			mkdir -p "$pkgdir"/usr/lib/firmware
+			cp -R "$builddir"/nura-optional/firmware/. "$pkgdir"/usr/lib/firmware/
+		fi
+	fi
+}
+
+sha512sums="
+0cd5712702e22cd123864b41c585f70f20ad02c3439b0a35fb29097b8b54e9426f8431ce254ffefcf6a67f0a82c4916267dac587fca595d0c5675017cd271f4d  linux-7.3.8.tar.xz
+849e1ac9ba1c9fd7d58efa85922d6754734475ae0f1d68258b0548bf880a867c90b08939dbb719955f9aa0f032498e274cdda01c16f0cd3a1f0a7ab003b91dc8  config-postmarketos-qcom-sm8150.aarch64
+192c88602adaddca37d3294791ecd31a007d7254c99420b2992b5433b2b5ca1cd3d1b9a32c0157aa999cd3fdfac0adefad9a0b163f5ef9e0670dde3456c6ecaf  0000-1-arm64-dts-sm8150-oneplus-guacamole-base.patch
+23436900793b6b43b7a49ad1b4b2417984707221f9f0cbd88106554da900cc6a9188de625c1b6f32c3ffe5d80c91dd366afa66975eb54c9e5b17ebb93e064867  0000-2-net-ipa-add-ipa-v4.1.patch
+ed14bed5057af07b981684f6c6579758c5df41cbdf1d0359dc4c76aecf0e60db5fbef59ebf4699013bced71aad2936b76b877548b51bce50644af9b2022339f9  0000-3-arm64-dts-sm8150-drop-the-mdss-reset.patch
+ed9663797bdc1a138636f7518a95406bfd585b16c20039ea7c710476cfd8706634fbef73bf5ed39cc674040242a78adedf707b400f9ce490b4ec0eba031c8ab3  0000-4-asoc-qcom-add-the-sm8150-machine-driver.patch
+2fb488b5d16f1905d324eb3a5446a5281808b988f0ddc77717ea4091089794954d27140c64e1708b9328bfccaa2b18ee9beb726d012f01a54326a67e89f5f0d3  0000-5-of-property-link-remote-endpoint-to-the-port.patch
+b92424c59c9f2d20f3f10b0e2374b3106c3c3624294a8d916348e80806ec3bd6c34a5e0b3077f5adfd13ac7c260af10466c72c1195a9d075e001ec76214b7cc6  0000-6-power-supply-qcom-smbx-keep-the-7.0-driver.patch
+98ffe3a6b5bb3eb2c8c24700c73ab3a95599c1ac58b7e370eade526cc0cdecf0e08a1cf469df0f2855c40900d53206e8862f9a8023ecbd210dffc486050621ab  0004-drm-msm-enable-native-guacamole-dsc-panel.patch
+09bd79cd7bc89dd8753632f79992f774d41a9ec31968638ca7136c48ff4b9600108aa9387b0ffdf5f288840eff679c1caf92a7adb5b40db2c19772dc0c8a07e0  0005-input-s6sy761-add-optional-reset-gpio.patch
+55a3dbfdcdc6cc49350f27b060e65ee769caaf7c616bb5e8840673bd0c24270caf092e4b87f20d9013a9f4ef1e6d2535ee537f6e435d28cc912dba5251c4891b  0006-i2c-qcom-geni-fifo-mode.patch
+21ad3dbb20fcba75227afb049e2741260a4b3b2f166782b5e71524dcc60b717c474964916623fe87028a025307c8698bbd4f42cc21608b3992df3ca3bc4ba96a  0007-asoc-codecs-add-tfa9874-speaker-amplifier-driver.patch
+9a5b44f396b3f023f357be4973f32a91518f019b470b5c04a5cc0af44d60e95576bec584d8f28f9875592685f86209bbf11b800957fce60280c9461193295665  0008-asoc-sm8150-add-quaternary-mi2s-speaker-backend.patch
+89a8ba2050280444a4e888ca4133f98c2d3675177bc35a7c6dfb65aa5f32840e55a2421484a4175500856d2d94d027018a7279f248678cb40902bbd5ca1616cb  0009-ath10k-wcn3990-skip-quiet-mode.patch
+3d383226d834987bd1698f1dd7e5ceee136afcecdcee666a9d3693c94779e23f22494b644a350456a234eb3ad483492a9f3826fc67ab7b0d32405d0493e71361  0010-ufs-qcom-cap-sm8150-at-hs-g3.patch
+1c1230483d46826b4a8d435304b5933e3d34697785e493a78566cbdcec58d4dc4bc4775a7d093277b12dce45ed936bc6838b14b4d534777f96065afed37dd82b  0011-power-supply-qcom-smbx-smb5-limits-and-aicl.patch
+b08d3e865df833d31f44f93fd554169c098942c9ed1d7579d5bc740d77c6bebda0021e13131f733ea4175124ca3d0900a2ad43b28e33deaab64f8446d392fe79  0012-power-supply-bq27xxx-report-full-only-while-supplied.patch
+19d859c79c3376abde626420c86b600a059e125bd7bc36e25d4720ea3d44d750a2de6873f5836dac9e70bcd7ffe916555a047cc6e65741a77e283dcf1acb298d  0015-net-ipa-bound-gsi-trans-commit-wait.patch
+1af4ee73ac5abc01df0f8bb7450ba010b816254930bdb98fcfe54563a4beaa883658930ef8b8edde4823d5a74a30e5acd5afcffbf342cc85059e06616e65b564  0017-misc-fastrpc-allocate-sensors-messages-from-the-reserved-pool.patch
+960c3e8cf2b54ec6b2ffea8e8cd8412cc4fed4d2159b7fadaafdf95b01574eff78a7c7efee9294eddc6a310e0b1f6cc8cccd034ea0288feaa62da19e52928326  0018-power-supply-qcom-smbx-select-usb3-sdp-current.patch
+a0c6f3e785a0cf500643dfdd388b5182b19099d8ae239cea97d4586528149ed28517c2ddecfbc5b4128a3c04f9282e7a6836d859501b0df49bba43e2da83a71e  0019-power-supply-qcom-smbx-expose-input-current-limit.patch
+6029ef6b8e54d259d4565775d29659010bd078422c78b7bf03e18264b34f10eab71b7dfe753d3896c0a03aa3892c355c6a512c938fb7182cf9095997dbcb4e3a  0020-power-supply-qcom-smbx-continuous-5v-to-12v-input-window.patch
+80a4cb3d3f416d8fdb88563148aaa085d3f0b364598328fe19e63479199f385cb0ca61381df94d9070e8428905f3f278080e34bd3548842b846d807abf79931c  0021-usb-typec-qcom-pmic-typec-count-vbus-above-vsafe0v-as-present.patch
+84ad0971e70ebd44e8dd5f49702fb9c8fac210c0b62df2c6c495e4d02ad5901b0ef02b31f15ac1111482ecb24d5ac1d61e8c807b3bb6c3403fa1912b6a3c58d7  0022-power-supply-qcom-smbx-follow-the-type-c-source-current-limit.patch
+c4eefa4348b54b4a9051da4c342ee449ee6bf1ee24ebb11d90d8d95bfd0fa1976fe2829f863fd735620b5c7e06b3ae768526f0147ee756006530f5ebff4754f5  0024-usb-typec-qcom-pmic-typec-exit-the-sink-state-on-cc-only.patch
+d855f25991f3c08e1ac99ef8ae84982025cc59077214164582478f2e6d1f89bf1b54a1a6cb0b2fee834c95180f508262259129bd7db127d35a1c4e6deb4f76a9  0025-dt-name-the-sm8150-ipa-node-after-its-reg.patch
+c27ab611da071f8838cb0e54a0b0f3aec934214dbfe886a82e7c8f79b36c3ce0c935301e50ee23b832182737c1118276e54bee660636af6b5a513f3b0f9dc00c  0026-arm64-dts-add-the-nura-guacamole-board-delta.patch
+35bdd083d922a5b36ce876fc8cb9f368d8ed88c4a70e2ae286d969212351aa148561f8c3d02b766dab115a8b9788c33566d53043392c44caf967bfa1297017ca  0027-arm64-dts-enable-guacamole-speaker-bus.patch
+5c7a39df7a7cf4c63bbabd0ff6cba02207b70d6bec183af39a291200e4507d7c26bbf8fb960741f83e848a639dd221506f3ad3556d99719b6686571675936ae8  0028-media-camss-sm8150-rebase.patch
+67b86242554c82246d66ee15d71561ecb7b39df890f2ba62d9b06b1de6e18f54a25afa733337410757b916a9e91f74abc54f86d9295a06e706f2a7b998e7cb4d  0029-media-guacamole-rear-sensors-and-lenses.patch
+7193479213e1633411d107a5b6cf43e063ccd4ac0c865edbf2a3add5c7abb70fa0653171d98f6f0585f1665d02910759de065c68a89930131a09cc6ff0daba1b  0030-arm64-dts-guacamole-three-rear-cameras.patch
+615f506e6a9e71b3b7c3085d4c4a41f2cba2aa60e19411a100f654c7a7e195ce076f5e8dc0ac66348249a17bb53f74370ffedf25fffedbb8261cc3516861fdef  0031-i2c-qcom-cci-initialize-all-master-completions.patch
+ea0f1ffc1101aa7f574bfcfcdc81b10a71f659853363aba07d6c12a23f6314ae1fc6c15517efa3059dc74237c1585dc3e72b5dda39451bea31c905f5af7b32fb  0032-smb5-readback.patch
+e7eb1ddbcf41f8f4552c7f8dd23d53fa0bd09a7bfce34be2dd2d6894206a09c4b8c070627ae1bb5990db40535dc18d5e3cedc13cd8fb6b4bd4d3214cfb4bdea5  0033-slim-ngd-work-init.patch
+da28fd17b839b73912ce6e29244a859e58061e29e4754a7d3a112f5eeb0e260239a903085c9353aba33a46181c00f4cb008533d1f8207250f67f86d8c8dae0b3  0034-fastrpc-freezable-wait.patch
+74aebbb58813134df784a400ab47f8cd1601e0fbd67550e2d72b30f50ee552585cf0ae8f18aea14f421dc4c1c968604a6248b606b990e36f2cb29fb036295e8f  0035-s6sy761-resume-irq.patch
+606fad55fd17a1d5abcf8efcb222e68d257f206c547f5035a42bd15a1bdd3dea7012955e068090a57f3702276a23caface1b50926f17e87c61cec5fddad3716f  0037-dsi-cmd-frame-sync.patch
+6c02c08aceed9f2baa80464027ff36f54af6e1b67239c3515a0ac849586101431eff0c135dbda3e8125456214986c9d4fe855db773f888358da413365f06ce7b  0038-arm64-dts-guacamole-rear-flash-bringup.patch
+97d73191f3230a523570dde9f3ae00a4252c401257ba32035572d1fc81b6ca3fc98a566a7bdd2342b7c01dba4a01f1ab34d9e824c05265445de7ed6bef47134a  0039-input-aw8697-kconfig-makefile.patch
+363c62dbd2f1465bbf0f6b0bad4aa943c007a0c64d11279f90fb8e327849eed4fa9a6223a25bb476bbb1ff8ac76a8b8e3f0af892c2f5b2017ace8f6ae89423b2  0040-input-aw8697-haptics.patch
+1f42e6f74cd83651a66e52601667435b1889f7c5fc0e4d821616cef6d53791b78b2570a0e6bdd9485a5a477c394a7522f2a7cd12a5cb65322c4a5a1ff7d30b9b  0041-arm64-dts-guacamole-haptics-alert-slider.patch
+6a38756df60a85216913f6e710359178d70613bb9ef5c1f891d98bd6743e6531c7fb48a0194e7b21f8fb05e2f20a2c58fcb0521282df6a939708afa1058f4310  0044-soc-qcom-guacamole-mss-vote.patch
+ce6d8fc237f6e73e494735104877625308a73b267178a078fb99a1baf4c6d2df3630c56e9280634e98af4be6575c61f89377da0cdb855573aa50868d2a027a1e  0045-ath10k-snoc-wmi-key-ack.patch
+565d35d58b06e668ef62b9e80963a761585648151ecb485ee071672c0287850fd6708f5e89a1889483a1481b3820d706591439725e222617b8e9371bbd0070ad  0046-asoc-q6afe-dai-displayport-rx-input-widget.patch
+f3eb7f75ff25a33a6d148fbb064ba70d15840286b403c02d70a02c8766bb5951f0ef5a6393c8cc4eb9b98d5d6bab7f2f1a724569fc04987a0a1905fe429f77e3  0047-asoc-sm8150-accept-displayport-backend.patch
+ad70bdd16585eeaba01cbf07f4021035cbebb902a8308dcc1f80938287ae2a1e50799e3caf346230385eac9b685d41188c02d2c49f54a5ae20a03a6a1a3f2dc9  0048-asoc-sm8150-prepare-dp-codec-dai-before-afe-start.patch
+8db9f8cd5e05634def07c7112183f484ad7fbda542c06dfe925ac0624dfa983bfe9ab62574a6b4b80528100cd18a23ffb5ab6b4aa0f376041200f28d91b656e4  0049-asoc-qdsp6-q6afe-split-port-config-and-start-errors.patch
+fcdd72c18ae7455ea6078575931bf5b04a22c6a732a93ad9dd8c3d49b48817cd2176e0264358ec9406dd0bba5842f7a86ca9c7e427f2bff45ddc34265abdae75  0050-asoc-qdsp6-q6afe-send-dp-stream-and-controller-index.patch
+3b5e8518745151eecc0f85b806ee326e654ab050b730763718e960afae7bd397cd31b863a0d0f124d2a023922ba2c38f83422fc99a6c0157c95608af08047ae6  0051-input-misc-add-goodix-fp.patch
+2f1d26cbbd9a4e74e0752422eb47d706524ad2cdc3e3ee2bd358f5061800a9c1f9e16f013dda5af0ad4038ee3db3049c64d3dad5a450a47d60b8e1ac3e50090f  0052-iio-magnetometer-add-mxm1120.patch
+a0b07b0f340bbb7938aebd0ae196c22cac6c28f957e0d0a25fbfdeb929bea48fc98c5835b6df6660062b975f6d8b6ae40f35b79cb8073596a788b599d3e070c5  0053-media-i2c-add-imx471.patch
+1daf7b498b5dc0f729923a55d8348e0b60964696aa570463c8660a96df94e8873cec7f62fd22d0cc5a44c708c180e8a75e9036d87a635e9d8c7cf4736eb80454  0054-media-qcom-add-oneplus-hotdog-popup-motor.patch
+cc37f5ea6cc68bb5f8b04c015c71a00aa9dd96072bd82e56678e624445d525e13a67608b22c11b740f1faf030d7bb980cb320b8b8d9c3e06cd3978d35669ee40  0055-arm64-dts-guacamole-fingerprint.patch
+17d00a2a120ab00a373ed34675a7c29e3c4b6f67573f81cce44639e45f9b2ab02b1d8d3d5b773a5ce6c66a37262f893d49a3c1b7f823a694c21d4d382927aa2f  0056-arm64-dts-guacamole-popup-camera.patch
+994504ec9d99226e90f6ec1496231714965e6ab439055967c398831c4fbfcc0c331bc4a90f1b014a26ab6c1674c6525445ab275326c44cee3611795844daba2f  0057-arm64-dts-guacamole-displayport-video.patch
+4e452582517f165234306620abb0e933dd21be9c21c8e54cd7be207a5277304d6c9c6170ab3aa16ac2de94bb79de90b25b1f5594732f72877374f741396d6aee  0058-arm64-dts-guacamole-displayport-audio-link.patch
+8d24ae274c7d3e8a6ac697ee422a32b5bbb9ae7fbc9367ff133cba75631131b7026889960a44b6b553c91c0bb8935d0c76b4e29f62afcff085eb87b954030c4c  0059-slimbus-qcom-ngd-wait-5s-for-qmi.patch
+c85d20f34b80c97c88174f9a505cb0196effa33e9a244c9e6f1015cc0207b0bf2de6d47dc080f50ac4971e2385aaa4d767ec1f7a63da1368e0edccc7e9c14941  0060-usb-typec-qcom-pmic-typec-pdphy-always-return-rx-buffer.patch
+0af8a41ca6b1fc297df2cf1a907db5ec3e5ce257a2734a0406294dcf8a8de28576267d91fca1f252997257bd9cb19c85f069f3e2747c4f1fa10269a05741a054  0061-usb-typec-qcom-pmic-typec-vsafe0v-fallback-only-as-sink.patch
+fcce61026e8da29c4426a0eedfa341820e26e8a86c0aaf79e4cfc39b32041e66a8fe3dae7427df1d0e638c4f1e85e927bca875d96e6bf6e275ac58a70d8ef72a  0062-usb-typec-tcpm-reset-hard-reset-budget-on-unattach.patch
+83806007be2bac59d98e6f9db2651f3a157614760f5ae37cb8ff4d1d50375fd0b0a61f765033f9871f37164409c536592150ea35850f699303f12e6002d5fae8  0063-usb-typec-qcom-pmic-typec-reread-vbus-leaving-sink.patch
+885266a24d91ecc01e105805e6c41f09c4cfc040cc93e609fe7a42197bd80e7f6c7810c989e4888a7993727e76fa82556179df16c0f946fc641d39ccfff643b7  0065-usb-typec-qcom-pmic-typec-hide-reattach-during-power-role-swap.patch
+a5bdac1678e02523699a6d77f9844249149af65fbf0ff78f4bf911be489ac9188225aa4b171e204165eaee8dcf10f97d94c3dc03a11b96a854bdc1ee98cc9405  0066-usb-typec-tcpm-tolerate-one-data-role-mismatch-per-attach.patch
+1ec52c965f0c6a59d52c295825b756b08e92f6c0efee10b5124f907771aa348f86d6151b5de3e0da528cac2bfbb45bf747064c3b722b70f23efa78d616fe43b6  0067-drm-msm-dp-reapply-and-reread-edid-in-get-modes.patch
+0aeae36a79b72fb8c38b3dfae46367c02fc145fc8866ec58e48ea6d24243b6bd7f57e7a10e72f576bbc9857e577e33224bfd8ac1fd67a0b87a314bbe4656f2a6  0072-arm64-dts-guacamole-pon-reboot-modes.patch
+a9d9790890e61088c2c433286f65516ac108ac00f259f8e375260ad15f7f0232960df1d2c1fa22e74e03a5ff1349fa2690decc68b4b91cf568c76a10624d1a3a  0073-drm-msm-align-kernel-managed-gpu-va-to-64k.patch
+27f0a72b21fe1c9b83d26cf3d094bb9a9969f0167dc65826d0ba653e822548b5973a766971272d441b24fba1031d1cfed2bac768b7ee5b39e9ce049c397baaff  0074-arm64-dts-guacamole-nfc.patch
+bbf7cf7f11a765c5d6f2cd3c2d724269bc6ff2b8af24b8353de77eedd2e8d5b1bfc1ae26d31b01930195d52468c4fdf438e943f14ddc4b13a59e0df09b7797cf  0075-arm64-dts-guacamole-rear-autofocus.patch
+28039b226d88a36d9fef259ccc289749a0a5c16f4048eb6bb7133ac2cba3212d259a6f833f72a28adf4aad597fabd8387234e8ee09f3bb66c208b92ee49665af  0076-media-i2c-lc898217xc-balance-runtime-pm-and-free-controls-last.patch
+d49144cedc4845f6b557e1f49db71941694de4c88fbb441d0947a7f5ef9a7dec0f484016ea9221e54db89d8a7ed6e31172744e06b1f084bf059e618e0aaad214  0077-media-qcom-camss-csid-recover-from-a-reset-timeout.patch
+56a3d1e2f818d805446e99038d48bd83c68d327e57c9e7a31647e135ffeccbe083b4683dea285365d783cf8a0086e88e6597169cbd0a691d0d610ec77465df8d  0078-wifi-ath10k-offload-gtk-rekey-during-wow.patch
+8658a7eb49b56e2d4eb95b90af604b67b1d0a8fb14f25bac4aca0b96a4df9bd198d80ea6b5fae28b0b4c883189305bbaac3c06cea8049509772fdb0ab32bdfd8  0079-drm-panel-samsung-oneplus-dsc-prefer-60hz.patch
+b63e238039604b9ee6c960e660df58f66e83b64b39f506b9263d05808422bf2976ae8d51f02acd0c5e73434acf908f29bb8acfcfbaf5cba624aec21f48f2846d  0080-arm64-dts-guacamole-describe-the-connector-vbus-supply.patch
+0f7bae82758c4b98385e249cc9f71bb84426d6e673d405f703a7b99ec1dac9bf2720fa3bb3a2a7c42f402a8fe7cd60a437f57029d02a74d5c5615042c4fd1d5f  0081-arm64-dts-guacamole-reserve-guard-pages-around-rmtfs.patch
+33642824f4b213362e664911fe947ad0e0377ed0416f2a944c74c6207471fbf65003451e2102fe1d7107f4282b5f413f222935e531b25332b9b1bac2f59f4c98  0082-power-supply-qcom-smbx-watchdog-address-and-iio-namespace.patch
+4e17899f26ed193eefc0245474ad1188418a3172282ce6a0642dc53cd96aa5d0d5883d1727baa4ac6bfc81e1d283f5945d5df71ca44e7c2e8a7da0542d2b177a  0083-regulator-qcom-rpmh-do-not-read-rails-on-sm8150.patch
+ecf669e9167a11440e095e6a663796fec6c85f2c2e88c3dfdfd2651e6385d73baac3c8209a721c8792459e9e52964a2b6a3f6a85fc828589743216e2c39b0c09  0084-drm-msm-a6xx-program-gbif-qsb-sides-on-a640.patch
+229e840233865751e970297dbf14101738736551d556f2a2c871f707da0de7ddd1d9552adfcc190e18d90f9c3f02cdfa40b8945c7e684a5ff53b62ce0f9b0e3a  0085-drm-msm-dpu-enlarge-the-frame-event-pool.patch
+47499c129f532baf5e923eb930c953a4774bda7f06ac97f4c58c3b3f0a7c6eba8f8bc4c76506da8512a9b4937e85d14361230a8b00dc6ec48768781e58c8fcb7  0086-media-hotdog-popup-motor-import-the-iio-namespace.patch
+b97fb67f3e1a1933cfbd8487602e3ab4784cebd8ee9206c0092ccba5a99442be75dd7db1d079e40ec5c38e5175104e90aa039a08e21f5212b2e70c873773e16c  0087-wifi-ath10k-reclaim-the-msa-regions-once-the-modem-is-down.patch
+63b2b64d149b7db83ef196de53fdc826c80871dd463a05575f0cbbc5d15b4b40b60a113082e4b3c3f533546785a8464995a918a88d7815e1b1f263c90bf882e7  0088-net-qrtr-wake-the-system-for-userspace-packets.patch
+b3704d765b2be8048e8ccc4aa53668bec4c97b81fcbe04dd1105fb10d6a3468cb2ba964f3e40b9419bb5568de3f2169fd6a25dd1e26cd132c3caa420343cd969  0089-arm64-dts-guacamole-usb-c-audio-accessory-mode.patch
+"

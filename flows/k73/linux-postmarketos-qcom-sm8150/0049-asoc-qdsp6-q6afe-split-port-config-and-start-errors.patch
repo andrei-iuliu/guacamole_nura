@@ -1,0 +1,64 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Nura rc4 displayport series <rc4-displayport@nura.invalid>
+Date: Fri, 13 Nov 2026 12:00:03 +0000
+Subject: [PATCH 49/50] ASoC: qdsp6: q6afe: tell port config, parameter and
+ start failures apart
+
+q6afe_port_start() sends the port configuration, optionally the TDM slot
+mapping, and then the start command, and every failure logs the same "AFE
+enable for port 0x%x failed" line.  q6afe_port_set_param_v2() logs it too.
+When the DSP times out (-110) on a port the log cannot say which command it
+never answered, and those point at different causes: a configuration the DSP
+does not accept (firmware), a rejected parameter, or a start that blocks on
+hardware.
+
+Name them: "config", "TDM slot mapping", "start", and "set param" (with the
+parameter id) in the set-param helper.
+
+Signed-off-by: Nura rc4 displayport series <rc4-displayport@nura.invalid>
+Nura-Category: upstream-fix
+Nura-Origin: nura rc4 displayport series
+Upstream-Status: not in mainline v7.2 (generic AFE enable message)
+---
+diff --git a/sound/soc/qcom/qdsp6/q6afe.c b/sound/soc/qcom/qdsp6/q6afe.c
+index 9ac51c3..5b14177 100644
+--- a/sound/soc/qcom/qdsp6/q6afe.c
++++ b/sound/soc/qcom/qdsp6/q6afe.c
+@@ -1210,8 +1210,8 @@ static int q6afe_port_set_param_v2(struct q6afe_port *port, void *data,
+ 
+ 	ret = afe_apr_send_pkt(afe, pkt, port, AFE_PORT_CMD_SET_PARAM_V2);
+ 	if (ret)
+-		dev_err(afe->dev, "AFE enable for port 0x%x failed %d\n",
+-		       port_id, ret);
++		dev_err(afe->dev, "AFE set param 0x%x for port 0x%x failed %d\n",
++		       param_id, port_id, ret);
+ 
+ 	return ret;
+ }
+@@ -1723,7 +1723,7 @@ int q6afe_port_start(struct q6afe_port *port)
+ 				       AFE_MODULE_AUDIO_DEV_INTERFACE,
+ 				       sizeof(port->port_cfg));
+ 	if (ret) {
+-		dev_err(afe->dev, "AFE enable for port 0x%x failed %d\n",
++		dev_err(afe->dev, "AFE config for port 0x%x failed %d\n",
+ 			port_id, ret);
+ 		return ret;
+ 	}
+@@ -1733,7 +1733,7 @@ int q6afe_port_start(struct q6afe_port *port)
+ 					AFE_PARAM_ID_PORT_SLOT_MAPPING_CONFIG,
+ 					AFE_MODULE_TDM, sizeof(*port->scfg));
+ 		if (ret) {
+-			dev_err(afe->dev, "AFE enable for port 0x%x failed %d\n",
++			dev_err(afe->dev, "AFE TDM slot mapping for port 0x%x failed %d\n",
+ 			port_id, ret);
+ 			return ret;
+ 		}
+@@ -1760,7 +1760,7 @@ int q6afe_port_start(struct q6afe_port *port)
+ 
+ 	ret = afe_apr_send_pkt(afe, pkt, port, AFE_PORT_CMD_DEVICE_START);
+ 	if (ret)
+-		dev_err(afe->dev, "AFE enable for port 0x%x failed %d\n",
++		dev_err(afe->dev, "AFE start for port 0x%x failed %d\n",
+ 			port_id, ret);
+ 
+ 	return ret;

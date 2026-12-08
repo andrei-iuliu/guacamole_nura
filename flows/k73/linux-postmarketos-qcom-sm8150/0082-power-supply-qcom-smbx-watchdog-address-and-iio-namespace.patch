@@ -1,0 +1,27 @@
+Subject: [PATCH] power: supply: qcom_smbx: fix the watchdog address, import the IIO namespace
+
+The watchdog pet was written without the charger base address, so it went to
+another PMIC register. v7.3 also requires the IIO_CONSUMER namespace.
+
+Nura-Category: upstream-fix
+Nura-Origin: nura 7.3 port
+Upstream-Status: not submitted
+---
+diff --git a/drivers/power/supply/qcom_smbx.c b/drivers/power/supply/qcom_smbx.c
+index e06c89c..ebb963d 100644
+--- a/drivers/power/supply/qcom_smbx.c
++++ b/drivers/power/supply/qcom_smbx.c
+@@ -925,7 +925,7 @@ static irqreturn_t smb_handle_wdog_bark(int irq, void *data)
+ 
+ 	power_supply_changed(chip->chg_psy);
+ 
+-	rc = regmap_write(chip->regmap, BARK_BITE_WDOG_PET,
++	rc = regmap_write(chip->regmap, chip->base + BARK_BITE_WDOG_PET,
+ 			  BARK_BITE_WDOG_PET_BIT);
+ 	if (rc < 0)
+ 		dev_err(chip->dev, "Couldn't pet the dog rc=%d\n", rc);
+@@ -1467,3 +1467,4 @@ module_platform_driver(qcom_spmi_smb);
+ MODULE_AUTHOR("Casey Connolly <casey.connolly@linaro.org>");
+ MODULE_DESCRIPTION("Qualcomm SMB2 Charger Driver");
+ MODULE_LICENSE("GPL");
++MODULE_IMPORT_NS("IIO_CONSUMER");

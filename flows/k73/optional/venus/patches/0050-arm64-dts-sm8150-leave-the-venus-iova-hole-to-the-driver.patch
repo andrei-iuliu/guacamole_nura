@@ -1,0 +1,34 @@
+Subject: [PATCH] arm64: dts: qcom: sm8150: leave the Venus IOVA hole to the driver
+
+The v7.3 venus driver reserves the low IOVA range itself. A second reservation
+in the device tree conflicts with it.
+
+Nura-Category: device-dt
+Nura-Origin: nura 7.3 port
+Upstream-Status: not submitted
+---
+diff --git a/arch/arm64/boot/dts/qcom/sm8150.dtsi b/arch/arm64/boot/dts/qcom/sm8150.dtsi
+index 9580a2a..895c039 100644
+--- a/arch/arm64/boot/dts/qcom/sm8150.dtsi
++++ b/arch/arm64/boot/dts/qcom/sm8150.dtsi
+@@ -755,10 +755,6 @@ mpss_mem: memory@8d800000 {
+ 			no-map;
+ 		};
+ 
+-		venus_iova: venus-iova {
+-			iommu-addresses = <&venus 0 0 0 0x25800000>;
+-		};
+-
+ 		venus_secure_nonpixel_iova: venus-secure-nonpixel-iova {
+ 			iommu-addresses = <&venus_secure_nonpixel 0 0 0 0x1000000>;
+ 		};
+@@ -3861,8 +3857,7 @@ venus: video-codec@aa00000 {
+ 
+ 			/* V2 SIDs match the V2 rates implemented by videocc-sm8150. */
+ 			iommus = <&apps_smmu 0x2300 0x60>;
+-			memory-region = <&venus_mem>, <&venus_iova>;
+-			memory-region-names = "firmware", "iova";
++			memory-region = <&venus_mem>;
+ 
+ 			status = "disabled";
+ 

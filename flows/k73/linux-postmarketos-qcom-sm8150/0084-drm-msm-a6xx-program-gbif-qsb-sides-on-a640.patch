@@ -1,0 +1,29 @@
+Subject: [PATCH] drm/msm/a6xx: program the GBIF QSB sides on A640
+
+Apply the GBIF side configuration to A640 as well; without it the CCU can fault
+under load.
+
+Nura-Category: upstream-fix
+Nura-Origin: nura 7.3 port; change from RealJohnGalt/guacamoles_nura
+Upstream-Status: not submitted
+---
+diff --git a/drivers/gpu/drm/msm/adreno/a6xx_gpu.c b/drivers/gpu/drm/msm/adreno/a6xx_gpu.c
+index 1f04503..f4c71ef 100644
+--- a/drivers/gpu/drm/msm/adreno/a6xx_gpu.c
++++ b/drivers/gpu/drm/msm/adreno/a6xx_gpu.c
+@@ -1239,8 +1239,13 @@ static int hw_init(struct msm_gpu *gpu)
+ 	/* enable hardware clockgating */
+ 	a6xx_set_hwcg(gpu, true);
+ 
+-	/* For gmuwrapper implementations, do the VBIF/GBIF CX configuration here */
+-	if (adreno_is_a610_family(adreno_gpu)) {
++	/*
++	 * For gmuwrapper implementations, do the VBIF/GBIF CX configuration here.
++	 * a640 needs it too: without it the CCU faults on freed render targets
++	 * and the GPU hangs under load.
++	 */
++	if (adreno_is_a610_family(adreno_gpu) ||
++	    adreno_is_a640_family(adreno_gpu)) {
+ 		gpu_write(gpu, REG_A6XX_GBIF_QSB_SIDE0, 0x00071620);
+ 		gpu_write(gpu, REG_A6XX_GBIF_QSB_SIDE1, 0x00071620);
+ 		gpu_write(gpu, REG_A6XX_GBIF_QSB_SIDE2, 0x00071620);

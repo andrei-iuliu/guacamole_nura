@@ -1,0 +1,31 @@
+Subject: [PATCH] arm64: dts: guacamole: reserve guard pages around rmtfs
+
+The pages next to the modem rmtfs buffer are protected. An access from Linux
+resets the SoC. Reserve one page on each side. This is the leading suspect for
+power-offs that cut out early, but that link is not proven.
+
+Nura-Category: device-dt
+Nura-Origin: nura 7.3 port
+Upstream-Status: board file
+---
+diff --git a/arch/arm64/boot/dts/qcom/sm8150-oneplus-guacamole-nura.dtsi b/arch/arm64/boot/dts/qcom/sm8150-oneplus-guacamole-nura.dtsi
+index 2687aba..1a460b7 100644
+--- a/arch/arm64/boot/dts/qcom/sm8150-oneplus-guacamole-nura.dtsi
++++ b/arch/arm64/boot/dts/qcom/sm8150-oneplus-guacamole-nura.dtsi
+@@ -189,6 +189,16 @@ memory@85e00000 {
+ 	};
+ };
+ 
++/*
++ * The modem's XPU protects the pages next to the rmtfs buffer. Keep one guard
++ * page on each side inside the reservation, so that Linux never allocates
++ * them: a stray access resets the SoC. The driver skips both pages.
++ */
++&rmtfs_mem {
++	reg = <0x0 0xf2900000 0x0 0x202000>;
++	qcom,use-guard-pages;
++};
++
+ /* Stock trusts the TrustZone reservation up to 0x8b700000. */
+ &tz_mem {
+ 	reg = <0x0 0x86200000 0x0 0x5500000>;

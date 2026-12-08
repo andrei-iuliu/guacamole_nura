@@ -1,0 +1,21 @@
+Subject: [PATCH] arm64: dts: guacamole: describe the connector VBUS supply
+
+In v7.3 the Type-C port driver takes the VBUS regulator from the connector
+node. Without it the phone cannot supply power to a USB device.
+
+Nura-Category: device-dt
+Nura-Origin: nura 7.3 port
+Upstream-Status: board file
+---
+diff --git a/arch/arm64/boot/dts/qcom/sm8150-oneplus-guacamole-nura.dtsi b/arch/arm64/boot/dts/qcom/sm8150-oneplus-guacamole-nura.dtsi
+index 559bc98..2687aba 100644
+--- a/arch/arm64/boot/dts/qcom/sm8150-oneplus-guacamole-nura.dtsi
++++ b/arch/arm64/boot/dts/qcom/sm8150-oneplus-guacamole-nura.dtsi
+@@ -410,6 +410,7 @@ connector {
+ 		power-role = "dual";
+ 		data-role = "dual";
+ 		self-powered;
++		vbus-supply = <&pm8150b_vbus>;
+ 		source-pdos = <0x26019096>;
+ 		sink-pdos = <0x2601912c>;
+ 		op-sink-microwatt = <0xe4e1c0>;

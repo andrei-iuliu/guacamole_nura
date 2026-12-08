@@ -1,0 +1,85 @@
+# Kernel 7.3 (rc5), RAM-booted on the phone, not installed
+
+Mainline 7.3.8 for the OnePlus 7 Pro. Release `7.3.8-sm8150-guacamole-rc5`.
+The phone and the `./nura build` flow still use the 7.0 kernel in `flows/rc4`;
+nothing there depends on this folder.
+
+```
+mkdir -p local/sources    # put linux-7.3.8.tar.xz from kernel.org here
+./nura kernel73 --optional venus
+scripts/nura_container.sh kernel73 --optional venus    # the same, in the container
+```
+
+Output: `.work/k73/kernel-output/` (`Image`, and `kernel-package/` with the
+modules and DTBs). With the container, `.work` and `local` are on the build disk.
+
+## RAM-only test
+
+`flows/k73/test_image.sh PHONE_INITRAMFS` packs `.work/k73/test-image/boot.img`
+from that build and the phone's own `/boot/initramfs`. The 7.3 modules travel in
+the image and are mounted in memory, so nothing is installed or flashed. Boot it
+with `scripts/fastboot_boot.sh`; a reboot returns to 7.0. Do not install or
+upgrade a kernel package while the test kernel runs.
+
+`/boot/boot.img` on the phone is not a copy of `boot_b` (other cmdline). Dump
+`boot_b` itself before the first flash.
+
+## Sleep and power-off tests
+
+- `sleep_test.sh` runs on the phone as root: `rehearse` (pm_test levels) or
+  `real` (timed s2idle). On 7.0, 3 of 40 logged sleeps never woke.
+- `poweroff_round.sh BOOT_IMG LOG_DIR` runs on the host, once per power-off. It
+  boots the image from RAM and grades the power-off before it. On 7.0, 2 of 5
+  were cut short while the Plasma session closed, and the 6 Dec one was a warm
+  reset. Turn the phone off from its power menu, in some rounds on a charger and
+  in others unplugged, and watch for a minute whether it stays off.
+- `restart_rounds.sh LOG_DIR [ROUNDS] [WAIT_S] [fill|nofill]` runs on the host and
+  restarts the installed system again and again. Restarts are cut short as well, on
+  7.0 and 7.3, but only after more than 10 minutes of uptime.
+- `fbcon_test.sh install|remove` runs on the phone as root. It takes the text
+  console off the display in every other boot, to test it as the cause.
+  One of the failures came with it off, so it is not the only cause.
+- `suspects_test.sh install|remove|status` runs on the phone as root. It takes the GPU
+  power-down, the shutdown splash, the speaker amplifiers and the text console out of
+  every boot at once. No sound until `remove` and a restart.
+  The first round was cut short anyway (7 Dec), so none of them is the only cause.
+- `stop_test.sh install|remove|status` runs on the phone as root. 40 minutes after each
+  boot it stops the sensor, tuning and modem services one by one without a shutdown,
+  to see if one of them causes the reset.
+  On 7 Dec the phone survived all five stops after 40 minutes. The restart 2 minutes
+  later still hung black; the journal ends at "The system will reboot now!".
+- `sensor_keep.sh install|remove|status` runs on the phone as root and keeps the file
+  server of the sensor DSP running through shutdown. A candidate fix, not tested yet.
+- `rail_hold.sh install|remove|status` runs on the phone as root and votes for the
+  modem's power rail again before the modem stops at shutdown. A recorded reset ended
+  0.1 s after that stop. A candidate fix, not tested yet.
+- `shutdown_stream.py` sends the log and a heartbeat over USB until the phone stops:
+  `install` on the phone as root, `receive FILE` on the computer. Journal lines arrive
+  about 0.3 s late, kernel lines at once. It also writes to `/dev/pmsg0`; after a warm
+  reset the copy is in `/var/lib/shutdown-stream` on the phone.
+
+## Patches
+
+- `0000-*`: the parts of the 7.0 fork that guacamole needs (device tree, IPA
+  v4.1, sound card driver, charger driver).
+- `0004`-`0079`: the rc4 patches under their rc4 numbers.
+- `0080`-`0089`: new for 7.3. Each header gives the reason. The wake-up for calls
+  and SMS (`0088`) is off until `power/wakeup` of the modem's IPCRTR device is enabled.
+- `optional/venus`: the video codec set. `0050` is new.
+
+Not carried over from rc4: `0001`-`0003` and `0064` (dropped in the port),
+`0068`-`0071` (already in 7.3).
+
+Config: the rc4 config after `olddefconfig`. The Qualcomm crypto engine
+(`CRYPTO_DEV_QCE`) is gone because mainline marks it broken.
+
+## Rules
+
+- Keep the 7.0 charger driver (`0000-6`). The 7.3 one has other float-voltage
+  constants. On the first boot, read back `0x1070`, `0x1061` and `0x1370` before
+  you leave the phone on a charger (expected 75, 60 and 10 decimal).
+- Keep the release different from rc4. Both module trees can then be installed,
+  and the 7.0 boot image stays the way back.
+- Test in RAM with `scripts/fastboot_boot.sh` before any flash.
+
+Checks: `python3 -m unittest discover -s flows/k73/tests`

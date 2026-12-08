@@ -1,0 +1,55 @@
+Subject: [PATCH] drm/msm/dp: re-apply and if needed re-read the EDID in get_modes
+
+msm_dp_panel_get_modes() relies on the connector EDID set at HPD time. With
+a USB-C dock, HPD flips around the USB-PD power/data role swaps and
+userspace can probe while the connector EDID is cleared, getting no modes
+and falling back to 640x480 (seen on a OnePlus 7 Pro with a USB-C dock and
+a 3440x1440 monitor; the same dock reported full modes on other attaches).
+
+Re-apply the EDID we hold before adding modes, and read it again once over
+AUX if that still yields none.
+Nura-Category: upstream-fix
+Nura-Origin: nura rc4h dock debugging
+Upstream-Status: not in mainline v7.2 (cached EDID only)
+---
+diff --git a/drivers/gpu/drm/msm/dp/dp_display.c b/drivers/gpu/drm/msm/dp/dp_display.c
+index 4dcbd9b..7f64817 100644
+--- a/drivers/gpu/drm/msm/dp/dp_display.c
++++ b/drivers/gpu/drm/msm/dp/dp_display.c
+@@ -803,6 +803,9 @@ enum drm_mode_status msm_dp_display_mode_valid(struct msm_dp *dp,
+ int msm_dp_display_get_modes(struct msm_dp *dp)
+ {
+ 	struct msm_dp_display_private *msm_dp_display;
++	const struct drm_edid *drm_edid;
++	struct drm_connector *connector;
++	int count;
+ 
+ 	if (!dp) {
+ 		DRM_ERROR("invalid params\n");
+@@ -811,7 +814,25 @@ int msm_dp_display_get_modes(struct msm_dp *dp)
+ 
+ 	msm_dp_display = container_of(dp, struct msm_dp_display_private, msm_dp_display);
+ 
+-	return drm_edid_connector_add_modes(msm_dp_display->panel->connector);
++	connector = msm_dp_display->panel->connector;
++
++	count = drm_edid_connector_add_modes(connector);
++	if (count > 0)
++		return count;
++
++	/*
++	 * The connector's EDID is set at HPD time; HPD flips around USB-PD role
++	 * swaps can leave it cleared when userspace probes, which reports no
++	 * modes and falls back to 640x480. Read it again once.
++	 */
++	drm_edid = drm_edid_read_ddc(connector, &msm_dp_display->aux->ddc);
++	if (!drm_edid)
++		return 0;
++
++	drm_edid_connector_update(connector, drm_edid);
++	drm_edid_free(drm_edid);
++
++	return drm_edid_connector_add_modes(connector);
+ }
+ 
+ bool msm_dp_display_check_video_test(struct msm_dp *dp)

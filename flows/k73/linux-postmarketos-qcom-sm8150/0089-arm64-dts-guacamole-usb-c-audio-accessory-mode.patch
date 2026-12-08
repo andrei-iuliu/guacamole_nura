@@ -1,0 +1,25 @@
+Subject: [PATCH] arm64: dts: guacamole: declare the USB-C audio accessory mode
+
+The board has an FSA4480 switch that can connect the WCD9340 headphone
+outputs to the USB-C port. The stock device tree uses it for analog audio.
+Declare the audio accessory mode on the connector, so that
+/sys/class/typec/port0/supported_accessory_modes lists analog_audio.
+
+This only describes the port. TCPM handles an attached audio accessory with
+or without the property.
+
+Nura-Category: device-dt
+Nura-Origin: nura 7.3 port; stock 18821 device tree
+Upstream-Status: n/a: guacamole DTS is not upstream
+---
+diff --git a/arch/arm64/boot/dts/qcom/sm8150-oneplus-guacamole-nura.dtsi b/arch/arm64/boot/dts/qcom/sm8150-oneplus-guacamole-nura.dtsi
+--- a/arch/arm64/boot/dts/qcom/sm8150-oneplus-guacamole-nura.dtsi
++++ b/arch/arm64/boot/dts/qcom/sm8150-oneplus-guacamole-nura.dtsi
+@@ -419,6 +419,7 @@ connector {
+ 		compatible = "usb-c-connector";
+ 		power-role = "dual";
+ 		data-role = "dual";
++		accessory-mode-audio;
+ 		self-powered;
+ 		vbus-supply = <&pm8150b_vbus>;
+ 		source-pdos = <0x26019096>;

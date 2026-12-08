@@ -1,0 +1,67 @@
+Subject: [PATCH] usb: typec: tcpm: tolerate one data role mismatch per attach
+
+A USB-C dock sometimes sets the DFP bit in its first
+Source_Capabilities after a power role swap although we remain DFP; TCPM
+then goes to ERROR_RECOVERY and the dock session (USB + DisplayPort) is
+lost. The same dock reports the correct role in other sessions.
+
+Process the first mismatching SOP message of an attach and log it; a
+second mismatch on the same attach still triggers error recovery.
+Nura-Category: local-workaround
+Nura-Origin: nura rc4h dock debugging
+Upstream-Status: not in mainline v7.2 (unconditional error recovery)
+---
+diff --git a/drivers/usb/typec/tcpm/tcpm.c b/drivers/usb/typec/tcpm/tcpm.c
+index 1afc835..88560ce 100644
+--- a/drivers/usb/typec/tcpm/tcpm.c
++++ b/drivers/usb/typec/tcpm/tcpm.c
+@@ -556,6 +556,7 @@ struct tcpm_port {
+ 	unsigned int message_id;
+ 	unsigned int caps_count;
+ 	unsigned int hard_reset_count;
++	bool data_role_mismatch_seen;
+ 	bool pd_capable;
+ 	bool explicit_contract;
+ 	unsigned int rx_msgid;
+@@ -4202,11 +4203,24 @@ static void tcpm_pd_rx_handler(struct kthread_work *work)
+ 		 * mismatch.
+ 		 */
+ 		if (!!(le16_to_cpu(msg->header) & PD_HEADER_DATA_ROLE) ==
+-		    (port->data_role == TYPEC_HOST) && rx_sop_type == TCPC_TX_SOP) {
++		    (port->data_role == TYPEC_HOST) && rx_sop_type == TCPC_TX_SOP &&
++		    port->data_role_mismatch_seen) {
+ 			tcpm_log(port,
+ 				 "Data role mismatch, initiating error recovery");
+ 			tcpm_set_state(port, ERROR_RECOVERY, 0);
+ 		} else {
++			/*
++			 * Some docks get the data role bit wrong in the first
++			 * message after a power role swap (seen on a USB-C
++			 * dock: Source_Capabilities claiming DFP while we are
++			 * still DFP). Tolerate one such message per attach and
++			 * process it; a persistent mismatch still recovers.
++			 */
++			if (!!(le16_to_cpu(msg->header) & PD_HEADER_DATA_ROLE) ==
++			    (port->data_role == TYPEC_HOST) && rx_sop_type == TCPC_TX_SOP) {
++				tcpm_log(port, "Data role mismatch, tolerating once");
++				port->data_role_mismatch_seen = true;
++			}
+ 			if (le16_to_cpu(msg->header) & PD_HEADER_EXT_HDR)
+ 				tcpm_pd_ext_msg_request(port, msg);
+ 			else if (cnt)
+@@ -5420,6 +5434,7 @@ static void run_state_machine(struct tcpm_port *port)
+ 			tcpm_swap_complete(port, -ENOTCONN);
+ 		tcpm_src_detach(port);
+ 		port->hard_reset_count = 0;	/* see SNK_UNATTACHED */
++		port->data_role_mismatch_seen = false;
+ 		if (port->potential_contaminant) {
+ 			tcpm_set_state(port, CHECK_CONTAMINANT, 0);
+ 			break;
+@@ -5680,6 +5695,7 @@ static void run_state_machine(struct tcpm_port *port)
+ 		 * gets PD (no Source_Caps wait, straight to SNK_READY).
+ 		 */
+ 		port->hard_reset_count = 0;
++		port->data_role_mismatch_seen = false;
+ 		if (port->potential_contaminant) {
+ 			tcpm_set_state(port, CHECK_CONTAMINANT, 0);
+ 			break;
