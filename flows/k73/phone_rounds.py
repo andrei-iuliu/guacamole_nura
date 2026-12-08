@@ -11,7 +11,9 @@ restarts it through Plasma as restart_rounds.sh does, and grades that restart fr
 journal after the next boot. It ends after ROUNDS, at the first failure, below 40 %
 battery, with Wi-Fi off or after an unexpected restart. Results and logs are in
 ~/nura-rounds. With shutdown_stream.py installed, the recording of a reset is in
-/var/lib/shutdown-stream. A phone that stays black needs a forced restart by hand.
+/var/lib/shutdown-stream. A round also notes a SLOW START when the phone needed more than
+3 minutes besides this boot, by the hardware clock: a black start in between, which may
+leave no journal. The test goes on after one. A phone that stays black needs a forced restart by hand.
 """
 import glob, json, os, subprocess, sys, time
 
@@ -27,6 +29,8 @@ ExecStart=/usr/bin/env python3 {DIR}/phone_rounds.py run
 WantedBy=default.target
 """
 MIN_BATTERY = 40
+RTC = "/sys/class/rtc/rtc0/since_epoch"
+SLOW_START = 180
 
 
 def read(path, default=""):
@@ -46,14 +50,24 @@ def verdict(log):
     return "NO RESTART IN THE LOG"
 
 
-def after_boot(state, boot, log_of):
+def start_note(armed_rtc, rtc, up):
+    """Time between the restart request and this boot, from the hardware clock."""
+    if not armed_rtc or rtc - armed_rtc < up - 5:
+        return "start time unknown"  # no clock, or it was reset by a power loss
+    gap = rtc - armed_rtc - up
+    return f"SLOW START, {gap / 60:.0f} min" if gap > SLOW_START else f"next start after {gap:.0f} s"
+
+
+def after_boot(state, boot, log_of, rtc=0, up=0):
     """Update the state for this boot. Returns the lines to note."""
     notes = []
     if state["armed"] and state["armed"] != boot:
         result = verdict(log_of(state["armed"]))
         state["done"] += 1
         state["bad"] += result != "clean"
-        notes.append(f"round {state['done']}: {result}; {state['info']} ({state['armed']})")
+        start = start_note(state.get("rtc", 0), rtc, up)
+        state["slow"] = state.get("slow", 0) + start.startswith("SLOW")
+        notes.append(f"round {state['done']}: {result}; {start}; {state['info']} ({state['armed']})")
         if state["bad"]:
             state["end"] = "a restart failed"
         elif state["done"] >= state["rounds"]:
@@ -103,7 +117,8 @@ def journal(boot):
 
 
 def finish(state):
-    note(f"END: {state['end']}; {state['done']} of {state['rounds']} rounds, {state['bad']} failed")
+    note(f"END: {state['end']}; {state['done']} of {state['rounds']} rounds, {state['bad']} failed, "
+         f"{state.get('slow', 0)} slow starts")
     save(state)
     run_cmd("systemctl", "--user", "disable", UNIT)
     try:
@@ -118,7 +133,7 @@ def run():
     if not state or state["end"]:
         return
     boot = boot_id()
-    for line in after_boot(state, boot, journal):
+    for line in after_boot(state, boot, journal, int(read(RTC, "0")), uptime()):
         note(line)
     save(state)
     while not state["end"]:
@@ -139,7 +154,7 @@ def run():
         if state["end"]:
             break
         state["info"] = f"{os.uname().release}, up {uptime():.0f} s, battery {battery} %"
-        state["armed"] = boot
+        state["armed"], state["rtc"] = boot, int(read(RTC, "0"))
         save(state)
         run_cmd("busctl", "--user", "call", "org.kde.Shutdown", "/Shutdown", "org.kde.Shutdown",
                 "logoutAndReboot")

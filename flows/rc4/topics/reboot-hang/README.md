@@ -140,11 +140,21 @@ and the rounds run with the scripts in `flows/k73/`.
   start. Clean restarts overlap the same way, so the overlap alone does not decide it.
   In the clean one of 8 Dec ath10k ran into WMI timeouts and the modem stop took 11 s.
   `flows/k73/wifi_first.sh` takes Wi-Fi down 3 s before the modem stops.
-  The first two long restarts with it (52 and 40 minutes) were clean; too few to call it a fix.
+  The first five long restarts with it (52 minutes once, 40 minutes four times) were clean.
+  Without it, 10 of 15 sessions above 33 minutes were reset. Promising, more rounds are needed.
 - **A cut-short shutdown can be followed by starts that stay black** (8 Dec, once): the
   bootloader screen, a short garbled picture, then nothing, also after a forced restart.
   Neither start left a journal. Powering off from the fastboot menu fixed it.
+- **A failed start can also follow a clean shutdown** (8 Dec, 7.3.8, start `e9cf16a6`). It is the
+  first one with a log. The whole phone ran very slowly: the journal started after 2008 s, and
+  systemd-timesyncd used 10.4 s of CPU time without finishing its start (0.26 s in 4 hours
+  normally). Every frame timed out (`frame done timeout`, `vblank wait timed out`). systemd armed
+  the 20 s watchdog after 46 minutes, could not serve it, and the watchdog reset the phone; the
+  next start was normal. The first 2008 s are not in the log, so the cause is open: CPU clock,
+  memory or bus speed are candidates, and the display errors may only be a consequence.
+  It is not known if the earlier black starts were the same.
 - **Ruled out:** the 75-80% charge window. Failures also came while charging and with no
   cable, and clean sessions with charging paused.
 - **Grading:** the round scripts read the journal only. A hang after "Journal
-  stopped" (failure B) still counts as clean.
+  stopped" (failure B) still counts as clean. `phone_rounds.py` notes a slow or black start
+  in between from the hardware clock.

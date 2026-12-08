@@ -37,6 +37,15 @@ class Rounds(unittest.TestCase):
             s, _ = self.step(state(), "b", log)
             self.assertEqual((s["bad"], s["end"]), (1, "a restart failed"))
 
+    def test_slow_start_is_noted_and_counted(self):
+        s = state(rtc=1000, rounds=3)
+        notes = pr.after_boot(s, "b", lambda b: CLEAN, 1000 + 2830 + 30, 30)
+        self.assertIn("SLOW START, 47 min", notes[0])
+        self.assertEqual((s["slow"], s["bad"], s["end"]), (1, 0, ""))
+        self.assertEqual(pr.start_note(1000, 1070, 30), "next start after 40 s")
+        self.assertEqual(pr.start_note(1000, 40, 30), "start time unknown")
+        self.assertEqual(pr.start_note(0, 1070, 30), "start time unknown")
+
     def test_no_restart_loop(self):
         self.assertEqual(self.step(state(armed=""), "b")[0]["end"], "the phone restarted without being asked")
         self.assertEqual(self.step(state(), "a")[0]["end"], "the phone did not restart when asked")
