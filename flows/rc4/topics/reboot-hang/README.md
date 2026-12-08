@@ -127,7 +127,13 @@ and the rounds run with the scripts in `flows/k73/`.
   on `mss.lvl` at every boot (since rc4o), so nothing holds the rail once the modem is
   stopped. Every boot in the phone's journal had it, so there is no comparison yet, and
   it does not explain the link to uptime. `flows/k73/rail_hold.sh` votes for the rail
-  again just before the modem stops. Not tested yet.
+  again just before the modem stops. **Not enough** (8 Dec): of two restarts after 50 and
+  40 minutes, the first was reset anyway. Its recording shows the vote (corner 9), the
+  start of the modem stop 0.33 s later and the last heartbeat 0.86 s after that, about
+  when a modem stop completes.
+- **A cut-short shutdown can be followed by starts that stay black** (8 Dec, once): the
+  bootloader screen, a short garbled picture, then nothing, also after a forced restart.
+  Neither start left a journal. Powering off from the fastboot menu fixed it.
 - **Ruled out:** the 75-80% charge window. Failures also came while charging and with no
   cable, and clean sessions with charging paused.
 - **Grading:** the round scripts read the journal only. A hang after "Journal

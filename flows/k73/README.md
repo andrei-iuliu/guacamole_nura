@@ -52,7 +52,7 @@ upgrade a kernel package while the test kernel runs.
   server of the sensor DSP running through shutdown. A candidate fix, not tested yet.
 - `rail_hold.sh install|remove|status` runs on the phone as root and votes for the
   modem's power rail again before the modem stops at shutdown. A recorded reset ended
-  0.1 s after that stop. A candidate fix, not tested yet.
+  0.1 s after that stop. Not enough: the first of two long rounds was reset anyway (8 Dec).
 - `shutdown_stream.py` sends the log and a heartbeat over USB until the phone stops:
   `install` on the phone as root, `receive FILE` on the computer. Journal lines arrive
   about 0.3 s late, kernel lines at once. It also writes to `/dev/pmsg0`; after a warm
