@@ -4,8 +4,8 @@ Mainline 7.3.8 for the OnePlus 7 Pro. Release `7.3.8-sm8150-guacamole-rc5`.
 The phone and the `./nura build` flow still use the 7.0 kernel in `flows/rc4`;
 nothing there depends on this folder.
 
-Since 8 Dec 2026 `boot_b` of the test phone holds the RAM-only test image below, with `0090`,
-for restart tests. It had booted from RAM first. No 7.3 package is installed.
+Since 9 Dec 2026 `boot_b` of the test phone holds the RAM-only test image below, with `0090` and
+`0091`, for restart tests. It had booted from RAM twice first. No 7.3 package is installed.
 
 ```
 mkdir -p local/sources    # put linux-7.3.8.tar.xz from kernel.org here
