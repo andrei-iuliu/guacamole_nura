@@ -1,5 +1,6 @@
+# SPDX-License-Identifier: GPL-2.0-only
 # Build tools for the ./nura steps that need no root: prereqs, fetch, firmware,
-# baseline, kernel, check and the boot image tools. Used by scripts/nura_container.sh.
+# baseline, kernel, kernel73, check and the boot image tools. Used by scripts/nura_container.sh.
 FROM docker.io/library/ubuntu:26.04
 ENV DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8
 # The package list follows scripts/check_prereqs.sh.

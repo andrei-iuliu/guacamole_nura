@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-only
 # Run a rootless ./nura step in the build container, with all large files on one
 # ext4 disk image.
 #

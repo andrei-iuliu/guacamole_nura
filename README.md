@@ -15,8 +15,10 @@ This repository contains the bringup workspace, kernel patches, device tree sour
 > your own unit. Documents describe the state when they were written. No
 > support or warranty is provided ([GPLv3](LICENSE), sections 15–16).
 
-The current working checkpoint is **rc4t with Plasma**: its boot image is
-flashed to `boot_b`, and the rootfs lives on `userdata`. Speakers, Bluetooth
+The current working checkpoint is **rc4t with Plasma**: the rootfs lives on
+`userdata`, and its boot image was on `boot_b` until 9 Dec 2026. Since then the
+test phone's `boot_b` holds the 7.3 test image of [flows/k73](flows/k73/README.md)
+for restart tests; the rc4t image is the way back. Speakers, Bluetooth
 and Wi-Fi work; see
 [workspace status](docs/WORKSPACE_STATUS.md), the authoritative record of what
 is installed, for verification results and known issues. Local tools, chroots,
@@ -66,7 +68,7 @@ uses local userdata; the older camera results do not establish rc4j camera healt
 
 | Subsystem | Status | Driver / Implementation | Notes |
 | :--- | :---: | :--- | :--- |
-| **Bootloader (ABL)** | :white_check_mark: Working | Qualcomm ABL | The current rc4t image is flashed to `boot_b` with the ABL-quarantine DTB wrapper and preserves stock DTBO; test images are RAM-booted first with `fastboot boot`; historical setups zeroed DTBO |
+| **Bootloader (ABL)** | :white_check_mark: Working | Qualcomm ABL | The rc4t image (on `boot_b` until 9 Dec 2026; now the 7.3 test image is) uses the ABL-quarantine DTB wrapper and preserves stock DTBO; test images are RAM-booted first with `fastboot boot`; historical setups zeroed DTBO |
 | **Display (DRM/KMS)** | :white_check_mark: Working | `panel-samsung-oneplus-dsc` + MSM DPU/DSI | Native 3120x1440 @ 90Hz Command-Mode DSC with 2 slices/packet |
 | **Touchscreen** | :white_check_mark: Working | `samsung,s6sy761` on `&i2c17` (`0x48`) | Powered via PM8150 `ldo17` (3.0V) + GPIO 119 1.8V rail pull-up |
 | **Storage (UFS)** | :white_check_mark: Working | `ufshcd-qcom` | Capped at HS-G3 (kernel patch `0010`): HS-G4 link errors silently dropped writes; rootfs is a pmOS image on `userdata` |

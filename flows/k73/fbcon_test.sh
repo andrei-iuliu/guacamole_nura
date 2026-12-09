@@ -7,6 +7,7 @@ set -eu
 unit=/etc/systemd/system/fbcon-test.service
 count=/var/lib/fbcon-test.count
 bind=/sys/class/vtconsole/vtcon1/bind
+[ "$(id -u)" = 0 ] || { echo "run as root" >&2; exit 1; }
 case "${1:-}" in
 install)
     grep -q 'frame buffer' /sys/class/vtconsole/vtcon1/name || { echo "vtcon1 is not the display console" >&2; exit 1; }

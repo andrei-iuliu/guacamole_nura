@@ -6,8 +6,8 @@
 #
 # PHONE_INITRAMFS is /boot/initramfs from the phone. Its 7.0 modules are replaced
 # with the same 7.3 ones. The full 7.3 set is in /k73, and a hook mounts it in
-# memory over /usr/lib/modules of the installed system. So nothing needs to be installed on the phone, and
-# after a reboot the 7.0 kernel starts as before. Needs cpio, kmod and zstd
+# memory over /usr/lib/modules of the installed system. So nothing needs to be installed on the phone. Booted
+# from RAM, a reboot returns to what boot_b holds. Needs cpio, kmod and zstd
 # (they are in the build container). Output: $K73_KERNEL_ROOT/test-image/boot.img
 set -euo pipefail
 K73="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"

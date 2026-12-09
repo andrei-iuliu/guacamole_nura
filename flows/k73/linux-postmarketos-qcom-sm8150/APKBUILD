@@ -1,6 +1,7 @@
 # Nura 7.3 kernel; release 7.3.8-sm8150-guacamole-rc5. See flows/k73/README.md.
 # Mainline 7.3.8, the guacamole parts of the 7.0 fork (0000-*), the rc4 patches
-# under their rc4 numbers, and the fixes 0080-0089.
+# under their rc4 numbers, the fixes 0080-0089, and the tests 0090 (sensor DSP
+# rails) and 0091 (display reset at start); see flows/k73/README.md.
 # Co-Maintainer: Viola Guerrera <guerrera.nicola@gmail.com>
 maintainer="Pan Ortiz <panjeoc@proton.me>"
 _flavor="postmarketos-qcom-sm8150"

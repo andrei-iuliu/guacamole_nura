@@ -8,7 +8,7 @@ phone stops, so the last packet tells when that was. The USB network goes down
 about 0.1 s before some resets, so all of it also goes to /dev/pmsg0, which survives
 a warm reset (not a forced one). The next boot copies it to /var/lib/shutdown-stream.
 
-  computer: shutdown_stream.py receive FILE
+  computer: shutdown_stream.py receive FILE [BIND_ADDR]   (default 172.16.42.2)
   phone:    shutdown_stream.py install | remove (root), status, send [SECONDS]
 """
 import glob, os, select, shutil, socket, subprocess, sys, time

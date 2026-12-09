@@ -94,7 +94,7 @@ JOBS=16 ./nura kernel       # rootless kernel build
 - A failed build can leave chroots mounted: run `./nura shutdown` before
   retrying.
 - This installs the 7.0 kernel (rc4). The separate 7.3 candidate lives in
-  `flows/k73/` and is only RAM-booted for tests (`./nura kernel73`; see
+  `flows/k73/` and is only used as a test image (`./nura kernel73`; see
   `flows/k73/README.md`); it is not part of this install.
 
 ## 4. Install

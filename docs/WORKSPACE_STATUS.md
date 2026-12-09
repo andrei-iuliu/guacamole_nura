@@ -1,6 +1,16 @@
 # Authoritative workspace and runtime status
 
-## Current: rc4t (rc4 + EXPERIMENTAL venus optional set) on `boot_b`, Plasma rootfs kept (2026-11-25)
+## Current: the 7.3 test image on `boot_b`, rc4t Plasma rootfs kept (2026-12-09)
+
+For the restart tests, `boot_b` holds the 7.3.8 test image of `flows/k73`
+(release `7.3.8-sm8150-guacamole-rc5`, patches up to `0091`). It carries its
+modules in the initramfs and mounts them in memory, so the rootfs and its
+installed 7.0 kernel package are unchanged. It was booted from RAM before
+each flash. Status and test results: [flows/k73/README.md](../flows/k73/README.md)
+and [the reboot-hang topic](../flows/rc4/topics/reboot-hang/README.md). Way
+back: flash the rc4t boot image below to `boot_b` again.
+
+## Before that: rc4t (rc4 + EXPERIMENTAL venus optional set) on `boot_b`, Plasma rootfs kept (2026-11-25)
 
 `boot_b` holds the rc4t Plasma image (`--optional venus`, pmaports `82eac8fd`,
 kernel package `7.0.0_p20261125122042-r0`, installed with `apk add` on the

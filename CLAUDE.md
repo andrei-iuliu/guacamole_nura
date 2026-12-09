@@ -55,7 +55,8 @@ Where things live:
   the ignored build dirs on one ext4 disk image; `build`, `install` and the
   other privileged steps are refused there.
 - `flows/k73/`: the 7.3 kernel candidate (`./nura kernel73`, release
-  `7.3.8-sm8150-guacamole-rc5`). RAM-booted for tests only, not installed;
+  `7.3.8-sm8150-guacamole-rc5`). Not installed: its test image boots from RAM
+  or, for restart tests, from `boot_b` and leaves the rootfs unchanged;
   see its README for the test scripts.
 - Ignored local inputs: `local/` (host tools, `local/sources/` kernel
   tarball), `platform-tools/`, `ref/lineageos/`, and the firmware and sensor

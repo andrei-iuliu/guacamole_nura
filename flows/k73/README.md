@@ -20,8 +20,9 @@ modules and DTBs). With the container, `.work` and `local` are on the build disk
 
 `flows/k73/test_image.sh PHONE_INITRAMFS` packs `.work/k73/test-image/boot.img`
 from that build and the phone's own `/boot/initramfs`. The 7.3 modules travel in
-the image and are mounted in memory, so nothing is installed or flashed. Boot it
-with `scripts/fastboot_boot.sh`; a reboot returns to 7.0. Do not install or
+the image and are mounted in memory, so nothing is installed. Boot it with
+`scripts/fastboot_boot.sh`; a reboot returns to what `boot_b` holds. Restart tests need the
+image on `boot_b` itself (flashed after a RAM boot); the way back is the rc4 boot image. Do not install or
 upgrade a kernel package while the test kernel runs.
 
 The image has a 4 MiB kernel log buffer and `start_check.sh`: each start writes two `k73-start`
@@ -77,8 +78,8 @@ lines (processor and memory speed) to the kernel log, and a slow start is saved 
   v4.1, sound card driver, charger driver).
 - `0004`-`0079`: the rc4 patches under their rc4 numbers.
 - `0080`-`0091`: new for 7.3. Each header gives the reason. `0090` (sensor DSP rails held until
-  it stops) is a test against the shutdown resets; its power cost is not measured yet. `0091` (display reset at start) is a test as well
-  and has not booted yet. The wake-up for calls
+  it stops) is a test against the shutdown resets; its power cost is not measured yet. `0091` (display reset at start) is a test as well;
+  it has booted (no SMMU faults at the takeover any more), its effect on slow starts is not judged yet. The wake-up for calls
   and SMS (`0088`) is off until `power/wakeup` of the modem's IPCRTR device is enabled.
 - `optional/venus`: the video codec set. `0050` is new.
 
