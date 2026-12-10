@@ -34,6 +34,9 @@ lines (processor and memory speed) to the kernel log, and a slow start is saved 
 
 ## Sleep and power-off tests
 
+- `icc_check.sh` runs on the phone as any user: has every interconnect provider dropped its boot
+  votes (`state_synced`)? If not, it names the consumers that have no driver. Run it after every new
+  kernel or device tree.
 - `sleep_test.sh` runs on the phone as root: `rehearse` (pm_test levels) or
   `real` (timed s2idle). On 7.0, 3 of 40 logged sleeps never woke.
 - `poweroff_round.sh BOOT_IMG LOG_DIR` runs on the host, once per power-off. It
@@ -78,10 +81,29 @@ lines (processor and memory speed) to the kernel log, and a slow start is saved 
   v4.1, sound card driver, charger driver).
 - `0004`-`0079`: the rc4 patches under their rc4 numbers.
 - `0080`-`0091`: new for 7.3. Each header gives the reason. `0090` (sensor DSP rails held until
-  it stops) is a test against the shutdown resets; its power cost is not measured yet. `0091` (display reset at start) is a test as well;
+  it stops) was a test against the shutdown resets. It did not stop them, and its votes at the
+  highest level keep `lcx`/`lmx` up in the RPMh sleep set, so it moved to `optional/slpirails`. `0091` (display reset at start) is a test as well;
   it has booted (no SMMU faults at the takeover any more), its effect on slow starts is not judged yet. The wake-up for calls
   and SMS (`0088`) is off until `power/wakeup` of the modem's IPCRTR device is enabled.
+- `0092`-`0098`: deep sleep. Without `sync_state` in the sm8150 interconnect driver every bus and
+  the memory keep their boot votes, also asleep (the RPMh stats showed no AOSS, CX or DDR sleep in
+  15 h). `0092` (QUP) and `0093` (UFS) add the votes these devices lacked, in the form sdm845,
+  sc8180x and sm8250 use; `0094` disables the crypto node, which has no driver and would block
+  `sync_state`; `0095` adds `sync_state`; `0096` makes the CPU memory vote active-only (as sdm845
+  and sc8180x), so it leaves the sleep set; `0097` keeps CO0, SH3, SN2, SN3 and SN15 alive as
+  sc8180x does (without it the phone hung at `sync_state`; the node-by-node drop of
+  `optional/iccstep` froze it right after CO0). When a newer kernel brings any of them upstream
+  the patch stops applying: drop it then. `0098` disables the codec's SoundWire master, unused
+  on this board (no WSA881x): while it runs, wcd934x leaves `LN_BB_CLK2` enabled, which votes
+  the XO buffer in the sleep set. The AOSS/CX/DDR counters in `/sys/kernel/debug/qcom_stats`
+  are the check. Booted from RAM on 10 Dec (k73f): every provider syncs, suspend and resume
+  are clean, sound and sensors work, the suspended current dropped, but those counters still
+  read 0, also with the ADSP stopped. Another blocker is left; not found yet.
+- `optional/iccstep`: debug only. With `icc_step_ms=N` on the command line `sync_state` drops the
+  boot votes one node at a time and logs each (`icc-step: dropped ...`); after a hang the last
+  line names the node. Never for a normal build.
 - `optional/venus`: the video codec set. `0050` is new.
+- `optional/slpirails`: the former `0090`, kept for comparison. Not for normal builds: it blocks RPMh sleep.
 
 Not carried over from rc4: `0001`-`0003` and `0064` (dropped in the port),
 `0068`-`0071` (already in 7.3).

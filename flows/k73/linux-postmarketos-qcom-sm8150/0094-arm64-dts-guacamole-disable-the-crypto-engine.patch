@@ -1,0 +1,25 @@
+Subject: [PATCH] arm64: dts: qcom: sm8150-oneplus-guacamole: disable the crypto engine
+
+The kernel is built without CRYPTO_DEV_QCOM_QCE, so the crypto node never
+gets a driver. As an enabled consumer of aggre2_noc it would keep the
+interconnect sync_state (0095) from running, and every bus would stay at
+its boot level. Disable it; enable it again together with the driver.
+
+Nura-Category: device-dt
+Nura-Origin: nura 7.3 port
+Upstream-Status: n/a: guacamole DTS is not upstream
+---
+--- a/arch/arm64/boot/dts/qcom/sm8150-oneplus-guacamole.dts
++++ b/arch/arm64/boot/dts/qcom/sm8150-oneplus-guacamole.dts
+@@ -62,6 +62,11 @@
+ 	};
+ };
+ 
++/* CRYPTO_DEV_QCOM_QCE is not built; a node without a driver blocks icc sync_state. */
++&crypto {
++	status = "disabled";
++};
++
+ &mdss {
+ 	status = "okay";
+ };

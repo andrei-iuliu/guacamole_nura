@@ -1,0 +1,68 @@
+Subject: [PATCH] interconnect: debug: drop the boot votes one node at a time
+
+Debug aid for the sm8150 sync_state work (0092-0096): with icc_step_ms=N on
+the kernel command line, icc_sync_state() drops the initial votes node by
+node, logs each node and sleeps N ms. If the phone then hangs, the last
+"icc-step: dropped" line in the console log (pstore) names the node, and so
+the BCM, whose vote something still needed. Without the parameter nothing
+changes.
+
+Nura-Category: experimental
+Nura-Origin: nura 7.3 debug
+Upstream-Status: never; local debug only
+---
+--- a/drivers/interconnect/core.c
++++ b/drivers/interconnect/core.c
+@@ -7,12 +7,14 @@
+  */
+ 
+ #include <linux/debugfs.h>
++#include <linux/delay.h>
+ #include <linux/device.h>
+ #include <linux/idr.h>
+ #include <linux/init.h>
+ #include <linux/interconnect.h>
+ #include <linux/interconnect-provider.h>
+ #include <linux/list.h>
++#include <linux/moduleparam.h>
+ #include <linux/mutex.h>
+ #include <linux/slab.h>
+ #include <linux/of.h>
+@@ -1215,6 +1217,15 @@
+ 	return count;
+ }
+ 
++/*
++ * Nura debug (optional set iccstep, never in a normal build): with
++ * icc_step_ms=N on the command line, sync_state drops the boot votes one
++ * node at a time, logs the node and waits N ms, so a hang after the drop
++ * names the node whose vote something still needed.
++ */
++static unsigned int icc_step_ms;
++core_param(icc_step_ms, icc_step_ms, uint, 0644);
++
+ void icc_sync_state(struct device *dev)
+ {
+ 	struct icc_provider *p;
+@@ -1237,9 +1248,21 @@
+ 				n->init_peak = 0;
+ 				aggregate_requests(n);
+ 				p->set(n, n);
++				if (icc_step_ms) {
++					pr_info("icc-step: dropped %s %s (avg %u peak %u)\n",
++						dev_name(p->dev), n->name,
++						n->avg_bw, n->peak_bw);
++					mutex_unlock(&icc_bw_lock);
++					mutex_unlock(&icc_lock);
++					msleep(icc_step_ms);
++					mutex_lock(&icc_lock);
++					mutex_lock(&icc_bw_lock);
++				}
+ 			}
+ 		}
+ 	}
++	if (icc_step_ms)
++		pr_info("icc-step: all nodes dropped\n");
+ 	mutex_unlock(&icc_bw_lock);
+ 	mutex_unlock(&icc_lock);
+ }

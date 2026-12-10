@@ -1,0 +1,40 @@
+Subject: [PATCH] arm64: dts: guacamole: disable the unused SoundWire master
+
+The WCD9340's SoundWire master serves WSA881x speaker amplifiers; this
+board has none (its speakers are TFA9874 on i2c4, over TDM). While the
+master is up, the codec's SWR clock bit is set, and
+__wcd934x_cdc_mclk_enable(false) then returns without dropping its
+extclk reference. On the phone LN_BB_CLK2, the codec's extclk, stayed
+enabled with no consumer left even after the codec was gone, and the
+RPMh AOSS, CX and DDR sleep counters never moved, also with both the ADSP
+and SLPI stopped and lcx/lmx released. An enabled non-_ao RPMh clock
+votes the XO buffer in the sleep set too.
+
+Disable the master on guacamole. The codec's own mclk users stay
+balanced without it. Whether this alone lets AOSS sleep is measured
+with this patch, not yet proven.
+
+Nura-Category: device-dt
+Nura-Origin: nura 7.3 deep-sleep work
+Upstream-Status: n/a: guacamole DTS is not upstream (the wcd934x
+ refcount bug itself is upstream and unfixed in v7.3)
+---
+--- a/arch/arm64/boot/dts/qcom/sm8150-oneplus-guacamole-nura.dtsi
++++ b/arch/arm64/boot/dts/qcom/sm8150-oneplus-guacamole-nura.dtsi
+@@ -343,6 +343,16 @@
+ 	vdd-io-supply = <&vreg_s4a_1p8>;
+ };
+ 
++/*
++ * No WSA881x amplifiers on this board (the speakers are TFA9874 on i2c4),
++ * so the codec's SoundWire master is unused.  While it runs, wcd934x
++ * leaves its extclk (LN_BB_CLK2) enabled for good, which keeps the XO
++ * buffer voted in the RPMh sleep set.
++ */
++&swm {
++	status = "disabled";
++};
++
+ &qupv3_id_0 {
+ 	status = "okay";
+ };

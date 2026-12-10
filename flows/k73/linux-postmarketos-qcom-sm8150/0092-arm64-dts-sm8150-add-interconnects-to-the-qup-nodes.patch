@@ -1,0 +1,500 @@
+Subject: [PATCH] arm64: dts: qcom: sm8150: add interconnects to the QUP nodes
+
+Give the three QUP wrappers and their I2C, SPI and UART engines the
+qup-core, qup-config and (I2C) qup-memory paths, as sdm845, sc8180x and
+sm8250 have. The geni drivers then vote for the bandwidth they need. Until
+now they relied on the interconnect providers keeping the boot level,
+which stops once the sm8150 interconnect driver gets sync_state (0095).
+
+Wrapper 0 (0x8c0000) is QUP_0, wrapper 1 (0xac0000) QUP_1 and wrapper 2
+(0xcc0000) QUP_2, as on sc8180x, which uses the same names. The sm8150
+driver puts QUP_0 on aggre1_noc and QUP_1 and QUP_2 on aggre2_noc. All
+three masters share one BCM (QUP0) and the config slaves share CN0, so the
+votes are the same whichever wrapper a number belongs to. sm8150 has no
+qup_virt provider, so qup-core uses the sdm845 form (master to its config
+slave). All paths were checked against the driver's link graph.
+
+Nura-Category: upstream-fix
+Nura-Origin: nura 7.3 port, after sdm845.dtsi and sc8180x.dtsi
+Upstream-Status: not submitted. Drop it once sm8150.dtsi upstream gives
+ the QUP nodes interconnects (the patch then no longer applies).
+---
+--- a/arch/arm64/boot/dts/qcom/sm8150.dtsi
++++ b/arch/arm64/boot/dts/qcom/sm8150.dtsi
+@@ -996,6 +996,8 @@
+ 			clocks = <&gcc GCC_QUPV3_WRAP_0_M_AHB_CLK>,
+ 				 <&gcc GCC_QUPV3_WRAP_0_S_AHB_CLK>;
+ 			iommus = <&apps_smmu 0xc3 0x0>;
++			interconnects = <&aggre1_noc MASTER_QUP_0 0 &config_noc SLAVE_QUP_0 0>;
++			interconnect-names = "qup-core";
+ 			#address-cells = <2>;
+ 			#size-cells = <2>;
+ 			ranges;
+@@ -1012,6 +1014,10 @@
+ 				pinctrl-names = "default";
+ 				pinctrl-0 = <&qup_i2c0_default>;
+ 				interrupts = <GIC_SPI 601 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre1_noc MASTER_QUP_0 0 &config_noc SLAVE_QUP_0 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_0 0>,
++						<&aggre1_noc MASTER_QUP_0 0 &mc_virt SLAVE_EBI_CH0 0>;
++				interconnect-names = "qup-core", "qup-config", "qup-memory";
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;
+ 				status = "disabled";
+@@ -1029,6 +1035,9 @@
+ 				pinctrl-names = "default";
+ 				pinctrl-0 = <&qup_spi0_default>;
+ 				interrupts = <GIC_SPI 601 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre1_noc MASTER_QUP_0 0 &config_noc SLAVE_QUP_0 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_0 0>;
++				interconnect-names = "qup-core", "qup-config";
+ 				spi-max-frequency = <50000000>;
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;
+@@ -1046,6 +1055,10 @@
+ 				pinctrl-names = "default";
+ 				pinctrl-0 = <&qup_i2c1_default>;
+ 				interrupts = <GIC_SPI 602 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre1_noc MASTER_QUP_0 0 &config_noc SLAVE_QUP_0 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_0 0>,
++						<&aggre1_noc MASTER_QUP_0 0 &mc_virt SLAVE_EBI_CH0 0>;
++				interconnect-names = "qup-core", "qup-config", "qup-memory";
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;
+ 				status = "disabled";
+@@ -1063,6 +1076,9 @@
+ 				pinctrl-names = "default";
+ 				pinctrl-0 = <&qup_spi1_default>;
+ 				interrupts = <GIC_SPI 602 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre1_noc MASTER_QUP_0 0 &config_noc SLAVE_QUP_0 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_0 0>;
++				interconnect-names = "qup-core", "qup-config";
+ 				spi-max-frequency = <50000000>;
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;
+@@ -1080,6 +1096,10 @@
+ 				pinctrl-names = "default";
+ 				pinctrl-0 = <&qup_i2c2_default>;
+ 				interrupts = <GIC_SPI 603 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre1_noc MASTER_QUP_0 0 &config_noc SLAVE_QUP_0 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_0 0>,
++						<&aggre1_noc MASTER_QUP_0 0 &mc_virt SLAVE_EBI_CH0 0>;
++				interconnect-names = "qup-core", "qup-config", "qup-memory";
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;
+ 				status = "disabled";
+@@ -1097,6 +1117,9 @@
+ 				pinctrl-names = "default";
+ 				pinctrl-0 = <&qup_spi2_default>;
+ 				interrupts = <GIC_SPI 603 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre1_noc MASTER_QUP_0 0 &config_noc SLAVE_QUP_0 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_0 0>;
++				interconnect-names = "qup-core", "qup-config";
+ 				spi-max-frequency = <50000000>;
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;
+@@ -1114,6 +1137,10 @@
+ 				pinctrl-names = "default";
+ 				pinctrl-0 = <&qup_i2c3_default>;
+ 				interrupts = <GIC_SPI 604 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre1_noc MASTER_QUP_0 0 &config_noc SLAVE_QUP_0 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_0 0>,
++						<&aggre1_noc MASTER_QUP_0 0 &mc_virt SLAVE_EBI_CH0 0>;
++				interconnect-names = "qup-core", "qup-config", "qup-memory";
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;
+ 				status = "disabled";
+@@ -1131,6 +1158,9 @@
+ 				pinctrl-names = "default";
+ 				pinctrl-0 = <&qup_spi3_default>;
+ 				interrupts = <GIC_SPI 604 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre1_noc MASTER_QUP_0 0 &config_noc SLAVE_QUP_0 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_0 0>;
++				interconnect-names = "qup-core", "qup-config";
+ 				spi-max-frequency = <50000000>;
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;
+@@ -1148,6 +1178,10 @@
+ 				pinctrl-names = "default";
+ 				pinctrl-0 = <&qup_i2c4_default>;
+ 				interrupts = <GIC_SPI 605 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre1_noc MASTER_QUP_0 0 &config_noc SLAVE_QUP_0 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_0 0>,
++						<&aggre1_noc MASTER_QUP_0 0 &mc_virt SLAVE_EBI_CH0 0>;
++				interconnect-names = "qup-core", "qup-config", "qup-memory";
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;
+ 				status = "disabled";
+@@ -1165,6 +1199,9 @@
+ 				pinctrl-names = "default";
+ 				pinctrl-0 = <&qup_spi4_default>;
+ 				interrupts = <GIC_SPI 605 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre1_noc MASTER_QUP_0 0 &config_noc SLAVE_QUP_0 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_0 0>;
++				interconnect-names = "qup-core", "qup-config";
+ 				spi-max-frequency = <50000000>;
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;
+@@ -1182,6 +1219,10 @@
+ 				pinctrl-names = "default";
+ 				pinctrl-0 = <&qup_i2c5_default>;
+ 				interrupts = <GIC_SPI 606 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre1_noc MASTER_QUP_0 0 &config_noc SLAVE_QUP_0 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_0 0>,
++						<&aggre1_noc MASTER_QUP_0 0 &mc_virt SLAVE_EBI_CH0 0>;
++				interconnect-names = "qup-core", "qup-config", "qup-memory";
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;
+ 				status = "disabled";
+@@ -1199,6 +1240,9 @@
+ 				pinctrl-names = "default";
+ 				pinctrl-0 = <&qup_spi5_default>;
+ 				interrupts = <GIC_SPI 606 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre1_noc MASTER_QUP_0 0 &config_noc SLAVE_QUP_0 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_0 0>;
++				interconnect-names = "qup-core", "qup-config";
+ 				spi-max-frequency = <50000000>;
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;
+@@ -1216,6 +1260,10 @@
+ 				pinctrl-names = "default";
+ 				pinctrl-0 = <&qup_i2c6_default>;
+ 				interrupts = <GIC_SPI 607 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre1_noc MASTER_QUP_0 0 &config_noc SLAVE_QUP_0 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_0 0>,
++						<&aggre1_noc MASTER_QUP_0 0 &mc_virt SLAVE_EBI_CH0 0>;
++				interconnect-names = "qup-core", "qup-config", "qup-memory";
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;
+ 				status = "disabled";
+@@ -1233,6 +1281,9 @@
+ 				pinctrl-names = "default";
+ 				pinctrl-0 = <&qup_spi6_default>;
+ 				interrupts = <GIC_SPI 607 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre1_noc MASTER_QUP_0 0 &config_noc SLAVE_QUP_0 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_0 0>;
++				interconnect-names = "qup-core", "qup-config";
+ 				spi-max-frequency = <50000000>;
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;
+@@ -1250,6 +1301,10 @@
+ 				pinctrl-names = "default";
+ 				pinctrl-0 = <&qup_i2c7_default>;
+ 				interrupts = <GIC_SPI 608 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre1_noc MASTER_QUP_0 0 &config_noc SLAVE_QUP_0 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_0 0>,
++						<&aggre1_noc MASTER_QUP_0 0 &mc_virt SLAVE_EBI_CH0 0>;
++				interconnect-names = "qup-core", "qup-config", "qup-memory";
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;
+ 				status = "disabled";
+@@ -1267,6 +1322,9 @@
+ 				pinctrl-names = "default";
+ 				pinctrl-0 = <&qup_spi7_default>;
+ 				interrupts = <GIC_SPI 608 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre1_noc MASTER_QUP_0 0 &config_noc SLAVE_QUP_0 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_0 0>;
++				interconnect-names = "qup-core", "qup-config";
+ 				spi-max-frequency = <50000000>;
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;
+@@ -1304,6 +1362,8 @@
+ 			clocks = <&gcc GCC_QUPV3_WRAP_1_M_AHB_CLK>,
+ 				 <&gcc GCC_QUPV3_WRAP_1_S_AHB_CLK>;
+ 			iommus = <&apps_smmu 0x603 0x0>;
++			interconnects = <&aggre2_noc MASTER_QUP_1 0 &config_noc SLAVE_QUP_1 0>;
++			interconnect-names = "qup-core";
+ 			#address-cells = <2>;
+ 			#size-cells = <2>;
+ 			ranges;
+@@ -1320,6 +1380,10 @@
+ 				pinctrl-names = "default";
+ 				pinctrl-0 = <&qup_i2c8_default>;
+ 				interrupts = <GIC_SPI 353 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre2_noc MASTER_QUP_1 0 &config_noc SLAVE_QUP_1 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_1 0>,
++						<&aggre2_noc MASTER_QUP_1 0 &mc_virt SLAVE_EBI_CH0 0>;
++				interconnect-names = "qup-core", "qup-config", "qup-memory";
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;
+ 				status = "disabled";
+@@ -1337,6 +1401,9 @@
+ 				pinctrl-names = "default";
+ 				pinctrl-0 = <&qup_spi8_default>;
+ 				interrupts = <GIC_SPI 353 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre2_noc MASTER_QUP_1 0 &config_noc SLAVE_QUP_1 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_1 0>;
++				interconnect-names = "qup-core", "qup-config";
+ 				spi-max-frequency = <50000000>;
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;
+@@ -1354,6 +1421,10 @@
+ 				pinctrl-names = "default";
+ 				pinctrl-0 = <&qup_i2c9_default>;
+ 				interrupts = <GIC_SPI 354 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre2_noc MASTER_QUP_1 0 &config_noc SLAVE_QUP_1 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_1 0>,
++						<&aggre2_noc MASTER_QUP_1 0 &mc_virt SLAVE_EBI_CH0 0>;
++				interconnect-names = "qup-core", "qup-config", "qup-memory";
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;
+ 				status = "disabled";
+@@ -1371,6 +1442,9 @@
+ 				pinctrl-names = "default";
+ 				pinctrl-0 = <&qup_spi9_default>;
+ 				interrupts = <GIC_SPI 354 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre2_noc MASTER_QUP_1 0 &config_noc SLAVE_QUP_1 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_1 0>;
++				interconnect-names = "qup-core", "qup-config";
+ 				spi-max-frequency = <50000000>;
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;
+@@ -1385,6 +1459,9 @@
+ 				pinctrl-0 = <&qup_uart9_default>;
+ 				pinctrl-names = "default";
+ 				interrupts = <GIC_SPI 354 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre2_noc MASTER_QUP_1 0 &config_noc SLAVE_QUP_1 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_1 0>;
++				interconnect-names = "qup-core", "qup-config";
+ 				status = "disabled";
+ 			};
+ 
+@@ -1399,6 +1476,10 @@
+ 				pinctrl-names = "default";
+ 				pinctrl-0 = <&qup_i2c10_default>;
+ 				interrupts = <GIC_SPI 355 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre2_noc MASTER_QUP_1 0 &config_noc SLAVE_QUP_1 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_1 0>,
++						<&aggre2_noc MASTER_QUP_1 0 &mc_virt SLAVE_EBI_CH0 0>;
++				interconnect-names = "qup-core", "qup-config", "qup-memory";
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;
+ 				status = "disabled";
+@@ -1416,6 +1497,9 @@
+ 				pinctrl-names = "default";
+ 				pinctrl-0 = <&qup_spi10_default>;
+ 				interrupts = <GIC_SPI 355 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre2_noc MASTER_QUP_1 0 &config_noc SLAVE_QUP_1 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_1 0>;
++				interconnect-names = "qup-core", "qup-config";
+ 				spi-max-frequency = <50000000>;
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;
+@@ -1433,6 +1517,10 @@
+ 				pinctrl-names = "default";
+ 				pinctrl-0 = <&qup_i2c11_default>;
+ 				interrupts = <GIC_SPI 356 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre2_noc MASTER_QUP_1 0 &config_noc SLAVE_QUP_1 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_1 0>,
++						<&aggre2_noc MASTER_QUP_1 0 &mc_virt SLAVE_EBI_CH0 0>;
++				interconnect-names = "qup-core", "qup-config", "qup-memory";
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;
+ 				status = "disabled";
+@@ -1450,6 +1538,9 @@
+ 				pinctrl-names = "default";
+ 				pinctrl-0 = <&qup_spi11_default>;
+ 				interrupts = <GIC_SPI 356 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre2_noc MASTER_QUP_1 0 &config_noc SLAVE_QUP_1 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_1 0>;
++				interconnect-names = "qup-core", "qup-config";
+ 				spi-max-frequency = <50000000>;
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;
+@@ -1462,6 +1553,9 @@
+ 				clock-names = "se";
+ 				clocks = <&gcc GCC_QUPV3_WRAP1_S4_CLK>;
+ 				interrupts = <GIC_SPI 357 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre2_noc MASTER_QUP_1 0 &config_noc SLAVE_QUP_1 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_1 0>;
++				interconnect-names = "qup-core", "qup-config";
+ 				status = "disabled";
+ 			};
+ 
+@@ -1476,6 +1570,10 @@
+ 				pinctrl-names = "default";
+ 				pinctrl-0 = <&qup_i2c12_default>;
+ 				interrupts = <GIC_SPI 357 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre2_noc MASTER_QUP_1 0 &config_noc SLAVE_QUP_1 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_1 0>,
++						<&aggre2_noc MASTER_QUP_1 0 &mc_virt SLAVE_EBI_CH0 0>;
++				interconnect-names = "qup-core", "qup-config", "qup-memory";
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;
+ 				status = "disabled";
+@@ -1493,6 +1591,9 @@
+ 				pinctrl-names = "default";
+ 				pinctrl-0 = <&qup_spi12_default>;
+ 				interrupts = <GIC_SPI 357 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre2_noc MASTER_QUP_1 0 &config_noc SLAVE_QUP_1 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_1 0>;
++				interconnect-names = "qup-core", "qup-config";
+ 				spi-max-frequency = <50000000>;
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;
+@@ -1510,6 +1611,10 @@
+ 				pinctrl-names = "default";
+ 				pinctrl-0 = <&qup_i2c16_default>;
+ 				interrupts = <GIC_SPI 358 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre2_noc MASTER_QUP_1 0 &config_noc SLAVE_QUP_1 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_1 0>,
++						<&aggre2_noc MASTER_QUP_1 0 &mc_virt SLAVE_EBI_CH0 0>;
++				interconnect-names = "qup-core", "qup-config", "qup-memory";
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;
+ 				status = "disabled";
+@@ -1527,6 +1632,9 @@
+ 				pinctrl-names = "default";
+ 				pinctrl-0 = <&qup_spi16_default>;
+ 				interrupts = <GIC_SPI 358 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre2_noc MASTER_QUP_1 0 &config_noc SLAVE_QUP_1 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_1 0>;
++				interconnect-names = "qup-core", "qup-config";
+ 				spi-max-frequency = <50000000>;
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;
+@@ -1565,6 +1673,8 @@
+ 			clocks = <&gcc GCC_QUPV3_WRAP_2_M_AHB_CLK>,
+ 				 <&gcc GCC_QUPV3_WRAP_2_S_AHB_CLK>;
+ 			iommus = <&apps_smmu 0x7a3 0x0>;
++			interconnects = <&aggre2_noc MASTER_QUP_2 0 &config_noc SLAVE_QUP_2 0>;
++			interconnect-names = "qup-core";
+ 			#address-cells = <2>;
+ 			#size-cells = <2>;
+ 			ranges;
+@@ -1581,6 +1691,10 @@
+ 				pinctrl-names = "default";
+ 				pinctrl-0 = <&qup_i2c17_default>;
+ 				interrupts = <GIC_SPI 373 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre2_noc MASTER_QUP_2 0 &config_noc SLAVE_QUP_2 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_2 0>,
++						<&aggre2_noc MASTER_QUP_2 0 &mc_virt SLAVE_EBI_CH0 0>;
++				interconnect-names = "qup-core", "qup-config", "qup-memory";
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;
+ 				status = "disabled";
+@@ -1598,6 +1712,9 @@
+ 				pinctrl-names = "default";
+ 				pinctrl-0 = <&qup_spi17_default>;
+ 				interrupts = <GIC_SPI 373 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre2_noc MASTER_QUP_2 0 &config_noc SLAVE_QUP_2 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_2 0>;
++				interconnect-names = "qup-core", "qup-config";
+ 				spi-max-frequency = <50000000>;
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;
+@@ -1615,6 +1732,10 @@
+ 				pinctrl-names = "default";
+ 				pinctrl-0 = <&qup_i2c18_default>;
+ 				interrupts = <GIC_SPI 583 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre2_noc MASTER_QUP_2 0 &config_noc SLAVE_QUP_2 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_2 0>,
++						<&aggre2_noc MASTER_QUP_2 0 &mc_virt SLAVE_EBI_CH0 0>;
++				interconnect-names = "qup-core", "qup-config", "qup-memory";
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;
+ 				status = "disabled";
+@@ -1632,6 +1753,9 @@
+ 				pinctrl-names = "default";
+ 				pinctrl-0 = <&qup_spi18_default>;
+ 				interrupts = <GIC_SPI 583 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre2_noc MASTER_QUP_2 0 &config_noc SLAVE_QUP_2 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_2 0>;
++				interconnect-names = "qup-core", "qup-config";
+ 				spi-max-frequency = <50000000>;
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;
+@@ -1649,6 +1773,10 @@
+ 				pinctrl-names = "default";
+ 				pinctrl-0 = <&qup_i2c19_default>;
+ 				interrupts = <GIC_SPI 584 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre2_noc MASTER_QUP_2 0 &config_noc SLAVE_QUP_2 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_2 0>,
++						<&aggre2_noc MASTER_QUP_2 0 &mc_virt SLAVE_EBI_CH0 0>;
++				interconnect-names = "qup-core", "qup-config", "qup-memory";
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;
+ 				status = "disabled";
+@@ -1666,6 +1794,9 @@
+ 				pinctrl-names = "default";
+ 				pinctrl-0 = <&qup_spi19_default>;
+ 				interrupts = <GIC_SPI 584 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre2_noc MASTER_QUP_2 0 &config_noc SLAVE_QUP_2 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_2 0>;
++				interconnect-names = "qup-core", "qup-config";
+ 				spi-max-frequency = <50000000>;
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;
+@@ -1683,6 +1814,10 @@
+ 				pinctrl-names = "default";
+ 				pinctrl-0 = <&qup_i2c13_default>;
+ 				interrupts = <GIC_SPI 585 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre2_noc MASTER_QUP_2 0 &config_noc SLAVE_QUP_2 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_2 0>,
++						<&aggre2_noc MASTER_QUP_2 0 &mc_virt SLAVE_EBI_CH0 0>;
++				interconnect-names = "qup-core", "qup-config", "qup-memory";
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;
+ 				status = "disabled";
+@@ -1700,6 +1835,9 @@
+ 				pinctrl-names = "default";
+ 				pinctrl-0 = <&qup_spi13_default>;
+ 				interrupts = <GIC_SPI 585 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre2_noc MASTER_QUP_2 0 &config_noc SLAVE_QUP_2 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_2 0>;
++				interconnect-names = "qup-core", "qup-config";
+ 				spi-max-frequency = <50000000>;
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;
+@@ -1712,6 +1850,9 @@
+ 				clocks = <&gcc GCC_QUPV3_WRAP2_S3_CLK>;
+ 				clock-names = "se";
+ 				interrupts = <GIC_SPI 585 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre2_noc MASTER_QUP_2 0 &config_noc SLAVE_QUP_2 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_2 0>;
++				interconnect-names = "qup-core", "qup-config";
+ 				status = "disabled";
+ 			};
+ 
+@@ -1726,6 +1867,10 @@
+ 				pinctrl-names = "default";
+ 				pinctrl-0 = <&qup_i2c14_default>;
+ 				interrupts = <GIC_SPI 586 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre2_noc MASTER_QUP_2 0 &config_noc SLAVE_QUP_2 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_2 0>,
++						<&aggre2_noc MASTER_QUP_2 0 &mc_virt SLAVE_EBI_CH0 0>;
++				interconnect-names = "qup-core", "qup-config", "qup-memory";
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;
+ 				status = "disabled";
+@@ -1743,6 +1888,9 @@
+ 				pinctrl-names = "default";
+ 				pinctrl-0 = <&qup_spi14_default>;
+ 				interrupts = <GIC_SPI 586 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre2_noc MASTER_QUP_2 0 &config_noc SLAVE_QUP_2 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_2 0>;
++				interconnect-names = "qup-core", "qup-config";
+ 				spi-max-frequency = <50000000>;
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;
+@@ -1760,6 +1908,10 @@
+ 				pinctrl-names = "default";
+ 				pinctrl-0 = <&qup_i2c15_default>;
+ 				interrupts = <GIC_SPI 587 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre2_noc MASTER_QUP_2 0 &config_noc SLAVE_QUP_2 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_2 0>,
++						<&aggre2_noc MASTER_QUP_2 0 &mc_virt SLAVE_EBI_CH0 0>;
++				interconnect-names = "qup-core", "qup-config", "qup-memory";
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;
+ 				status = "disabled";
+@@ -1777,6 +1929,9 @@
+ 				pinctrl-names = "default";
+ 				pinctrl-0 = <&qup_spi15_default>;
+ 				interrupts = <GIC_SPI 587 IRQ_TYPE_LEVEL_HIGH>;
++				interconnects = <&aggre2_noc MASTER_QUP_2 0 &config_noc SLAVE_QUP_2 0>,
++						<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_QUP_2 0>;
++				interconnect-names = "qup-core", "qup-config";
+ 				spi-max-frequency = <50000000>;
+ 				#address-cells = <1>;
+ 				#size-cells = <0>;

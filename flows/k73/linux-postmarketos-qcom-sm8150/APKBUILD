@@ -1,7 +1,9 @@
 # Nura 7.3 kernel; release 7.3.8-sm8150-guacamole-rc5. See flows/k73/README.md.
 # Mainline 7.3.8, the guacamole parts of the 7.0 fork (0000-*), the rc4 patches
-# under their rc4 numbers, the fixes 0080-0089, and the tests 0090 (sensor DSP
-# rails) and 0091 (display reset at start); see flows/k73/README.md.
+# under their rc4 numbers, the fixes 0080-0089, the test 0091 (display reset at
+# start), and 0092-0098 (interconnect votes and sync_state, the unused SoundWire
+# master off, for deep sleep); 0090 moved to optional/slpirails. See
+# flows/k73/README.md.
 # Co-Maintainer: Viola Guerrera <guerrera.nicola@gmail.com>
 maintainer="Pan Ortiz <panjeoc@proton.me>"
 _flavor="postmarketos-qcom-sm8150"
@@ -117,8 +119,14 @@ source="
 	0087-wifi-ath10k-reclaim-the-msa-regions-once-the-modem-is-down.patch
 	0088-net-qrtr-wake-the-system-for-userspace-packets.patch
 	0089-arm64-dts-guacamole-usb-c-audio-accessory-mode.patch
-	0090-remoteproc-qcom-pas-hold-the-slpi-power-domains-until-stop.patch
 	0091-arm64-dts-sm8150-reset-the-display-at-start.patch
+	0092-arm64-dts-sm8150-add-interconnects-to-the-qup-nodes.patch
+	0093-arm64-dts-sm8150-add-interconnects-to-ufs.patch
+	0094-arm64-dts-guacamole-disable-the-crypto-engine.patch
+	0095-interconnect-qcom-sm8150-add-sync-state.patch
+	0096-arm64-dts-sm8150-make-the-cpu-memory-votes-active-only.patch
+	0097-interconnect-qcom-sm8150-keep-the-bcms-alive-that-sc8180x-keeps.patch
+	0098-arm64-dts-guacamole-disable-the-unused-soundwire-master.patch
 "
 builddir="$srcdir/linux-$pkgver"
 
@@ -260,6 +268,12 @@ ecf669e9167a11440e095e6a663796fec6c85f2c2e88c3dfdfd2651e6385d73baac3c8209a721c87
 b97fb67f3e1a1933cfbd8487602e3ab4784cebd8ee9206c0092ccba5a99442be75dd7db1d079e40ec5c38e5175104e90aa039a08e21f5212b2e70c873773e16c  0087-wifi-ath10k-reclaim-the-msa-regions-once-the-modem-is-down.patch
 63b2b64d149b7db83ef196de53fdc826c80871dd463a05575f0cbbc5d15b4b40b60a113082e4b3c3f533546785a8464995a918a88d7815e1b1f263c90bf882e7  0088-net-qrtr-wake-the-system-for-userspace-packets.patch
 b3704d765b2be8048e8ccc4aa53668bec4c97b81fcbe04dd1105fb10d6a3468cb2ba964f3e40b9419bb5568de3f2169fd6a25dd1e26cd132c3caa420343cd969  0089-arm64-dts-guacamole-usb-c-audio-accessory-mode.patch
-a2ef596e655606b1712a6a2b186893a72fc7d425c5001105a75c4d6c093a18d41d409d9b4861f05c36d45a26934901ece5f700e0b3cac8eca1707a9eb8c37eb9  0090-remoteproc-qcom-pas-hold-the-slpi-power-domains-until-stop.patch
 b71a05e152a8b6d457bacd537ecffffafc5e8a28d762810759136254c3caed2ca43fb3f5e81d630bbb0abe2d1ad64cff66cb1a66ce879fb04d14a668ea1d8d4b  0091-arm64-dts-sm8150-reset-the-display-at-start.patch
+0809d12ecacaad517fbde8cf783ed4ec0f47de21275a0aa0c14a4809a5ca1ab45c57c85d68a0fd16ddecfd2f20cd32a0a69258c1c274bec67e9a43c6cbb25e2f  0092-arm64-dts-sm8150-add-interconnects-to-the-qup-nodes.patch
+66765a3b5e56ac04ccf010dda85c07e72df5a69525d7601b3fb36cf7f4920ae9f45c274260dcf12d26407159004adac078dca8e20ec50ecf0617e039a624db6d  0093-arm64-dts-sm8150-add-interconnects-to-ufs.patch
+ce8c9c23073db692e0b69a3d548c8ca1475b7312527a82362e3be470a521a3e2165c1710247e82c8672a2613eaf7be7deba0298ce492a06780291c20d97b5a9d  0094-arm64-dts-guacamole-disable-the-crypto-engine.patch
+b58be2bd4e48f4db8c5c753ae24a3597428c27c360531ac1e34481b35cf9e4636846c411ca5658cf519b43b01503273894cf0e26bcb28681d44c27f74c54bd1a  0095-interconnect-qcom-sm8150-add-sync-state.patch
+0fd3e1309b6674b2fb5515199b81c4941e1b6119805e4fde0d3fe2d3d21655230f76cdeb7547e5e911bef71d93a261b8c945b94389ec0d472500e9db30585628  0096-arm64-dts-sm8150-make-the-cpu-memory-votes-active-only.patch
+16897b03b710c6d59d5ab11b6121992b6adf7c68b9dd5d28bd200ec20bcf63f206946c5662250414034524aefd5c0caba757e7d36f36381393b0d5cb1829af93  0097-interconnect-qcom-sm8150-keep-the-bcms-alive-that-sc8180x-keeps.patch
+4c02391144760dd448decdabd679210a1621869be445c71c14491878e0edc21320cffb0b97ae58ef94d756ef6f3abc4f41a24a8809b96b84f160257263b30cea  0098-arm64-dts-guacamole-disable-the-unused-soundwire-master.patch
 "

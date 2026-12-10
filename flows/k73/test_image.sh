@@ -58,7 +58,8 @@ echo 'sh /k73/start_check.sh late' > "$IMG/root/hooks-cleanup/90-start-check.sh"
 rm -rf -- "$IMG/root"
 
 # The default log buffer (128 KiB) lost the beginning of the slow start of 8 Dec 2026.
-EXTRA_CMDLINE="log_buf_len=4M" \
+# K73_EXTRA_CMDLINE adds test parameters, e.g. modprobe.blacklist=qcom_camss.
+EXTRA_CMDLINE="log_buf_len=4M${K73_EXTRA_CMDLINE:+ $K73_EXTRA_CMDLINE}" \
 RELEASE="$RELEASE" KERNEL_DIR="$PKG" INITRAMFS="$IMG/initramfs" OUTPUT_DIR="$IMG" \
 KERNEL_SOURCE="$OUT/kernel-state/linux-7.3.8" \
     bash "$REPO/flows/rc4/local-storage/scripts/build_local_bootimg.sh"

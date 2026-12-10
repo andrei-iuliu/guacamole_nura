@@ -1,0 +1,36 @@
+Subject: [PATCH] interconnect: qcom: sm8150: add sync_state
+
+Without sync_state the interconnect core never drops the initial votes, so
+every bus and the memory stay at the boot level, also in the sleep set. On
+guacamole the RPMh stats showed no AOSS, CX or DDR sleep in 15 hours with
+9 hours of s2idle, and s2idle drew about 69 mA.
+
+sdm845, sc8180x, sm8250 and later already have this line. It was proposed
+for sm8150 in 2020 (Dmitry Baryshkov, "interconnect: qcom: use icc_sync_state
+for sm8[12]50") but is not in 7.3. It needs every bus master to vote for
+itself first: 0092 (QUP) and 0093 (UFS). The Adreno 640 votes through the
+GMU's own bandwidth table, as on sm8250. 0094 disables the crypto node,
+which has no driver here and would block sync_state. 0096 keeps the CPU
+memory vote out of the sleep set.
+
+The core applies the drop only after every node with #interconnect-cells
+has called sync_state: the ten sm8150 NoCs (this patch) and osm_l3.
+
+Check on the phone: every /sys/bus/platform/devices/*.interconnect/state_synced
+reads 1 (flows/k73/icc_check.sh).
+
+Nura-Category: upstream-fix
+Nura-Origin: nura 7.3 port, as in sdm845.c
+Upstream-Status: not in mainline v7.3. Drop it once sm8150.c upstream
+ has .sync_state (the patch then no longer applies).
+---
+--- a/drivers/interconnect/qcom/sm8150.c
++++ b/drivers/interconnect/qcom/sm8150.c
+@@ -1851,6 +1851,7 @@
+ 	.driver = {
+ 		.name = "qnoc-sm8150",
+ 		.of_match_table = qnoc_of_match,
++		.sync_state = icc_sync_state,
+ 	},
+ };
+ module_platform_driver(qnoc_driver);

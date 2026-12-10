@@ -1,0 +1,66 @@
+Subject: [PATCH] interconnect: qcom: sm8150: keep the BCMs alive that sc8180x keeps alive
+
+With sync_state (0095) the initial votes drop, and every BCM without a
+request goes to zero. On guacamole that hung the phone: stepping the drop
+node by node (optional set iccstep, icc_step_ms=1000) froze it within a
+second of qns_cdsp_mem_noc, the only node of CO0, although Linux never
+boots the CDSP here. With the whole drop at once the display timed out
+first (dpu frame done timeout), then the watchdog reset the phone.
+
+sc8180x, the same generation of NoC, keeps CO0, SH3, SN2, SN3 and SN15
+alive besides MC0, SH0 and CN0; sm8150 keeps none of those five. Mark them
+keepalive as in sc8180x.c. A keepalive BCM keeps a minimal vote in the
+active and wake sets only; its sleep vote stays zero, so it does not block
+the RPMh sleep (CX/AOSS collapse) this series is for.
+
+Nura-Category: upstream-fix
+Nura-Origin: nura 7.3, keepalive set from sc8180x.c
+Upstream-Status: not in mainline v7.3. Drop it once sm8150.c upstream
+ marks these BCMs keepalive (the patch then stops applying).
+---
+--- a/drivers/interconnect/qcom/sm8150.c
++++ b/drivers/interconnect/qcom/sm8150.c
+@@ -1322,7 +1322,7 @@
+ 
+ static struct qcom_icc_bcm bcm_sh3 = {
+ 	.name = "SH3",
+-	.keepalive = false,
++	.keepalive = true,
+ 	.num_nodes = 2,
+ 	.nodes = { &acm_gpu_tcu, &acm_sys_tcu },
+ };
+@@ -1357,7 +1357,7 @@
+ 
+ static struct qcom_icc_bcm bcm_co0 = {
+ 	.name = "CO0",
+-	.keepalive = false,
++	.keepalive = true,
+ 	.num_nodes = 1,
+ 	.nodes = { &qns_cdsp_mem_noc },
+ };
+@@ -1452,14 +1452,14 @@
+ 
+ static struct qcom_icc_bcm bcm_sn2 = {
+ 	.name = "SN2",
+-	.keepalive = false,
++	.keepalive = true,
+ 	.num_nodes = 1,
+ 	.nodes = { &qns_gemnoc_gc },
+ };
+ 
+ static struct qcom_icc_bcm bcm_sn3 = {
+ 	.name = "SN3",
+-	.keepalive = false,
++	.keepalive = true,
+ 	.num_nodes = 3,
+ 	.nodes = { &srvc_aggre1_noc, &srvc_aggre2_noc, &qns_cnoc },
+ };
+@@ -1515,7 +1515,7 @@
+ 
+ static struct qcom_icc_bcm bcm_sn15 = {
+ 	.name = "SN15",
+-	.keepalive = false,
++	.keepalive = true,
+ 	.num_nodes = 1,
+ 	.nodes = { &qnm_gemnoc },
+ };

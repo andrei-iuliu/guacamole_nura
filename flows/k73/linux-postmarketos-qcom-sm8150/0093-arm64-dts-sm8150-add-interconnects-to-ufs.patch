@@ -1,0 +1,25 @@
+Subject: [PATCH] arm64: dts: qcom: sm8150: add interconnects to UFS
+
+Give the UFS host the ufs-ddr and cpu-ufs paths, as sm8250 and sc8180x
+have. ufs-qcom then votes the bandwidth for the current gear (HS-G3 on
+guacamole, patch 0010) instead of relying on the boot level, which ends
+once the sm8150 interconnect driver gets sync_state (0095).
+
+Nura-Category: upstream-fix
+Nura-Origin: nura 7.3 port, after sm8250.dtsi
+Upstream-Status: not submitted. Drop it once sm8150.dtsi upstream gives
+ ufs_mem_hc interconnects.
+---
+--- a/arch/arm64/boot/dts/qcom/sm8150.dtsi
++++ b/arch/arm64/boot/dts/qcom/sm8150.dtsi
+@@ -2253,6 +2253,10 @@
+ 
+ 			iommus = <&apps_smmu 0x300 0>;
+ 
++			interconnects = <&aggre1_noc MASTER_UFS_MEM 0 &mc_virt SLAVE_EBI_CH0 0>,
++					<&gem_noc MASTER_AMPSS_M0 0 &config_noc SLAVE_UFS_MEM_CFG 0>;
++			interconnect-names = "ufs-ddr", "cpu-ufs";
++
+ 			clock-names =
+ 				"core_clk",
+ 				"bus_aggr_clk",
