@@ -98,7 +98,16 @@ lines (processor and memory speed) to the kernel log, and a slow start is saved 
   the XO buffer in the sleep set. The AOSS/CX/DDR counters in `/sys/kernel/debug/qcom_stats`
   are the check. Booted from RAM on 10 Dec (k73f): every provider syncs, suspend and resume
   are clean, sound and sensors work, the suspended current dropped, but those counters still
-  read 0, also with the ADSP stopped. Another blocker is left; not found yet.
+  read 0, also with the ADSP stopped.
+- `0099`-`0101`: deep sleep, continued. `0099` (UFS) and `0100` (DSI PHY) fix clock leaks that
+  kept `bi_tcxo`, and with it the crystal, voted in the sleep set. `0101` routes the PMIC
+  interrupt through the PDC: in deep sleep only PDC interrupts wake the SoC, so without it the
+  power key, the cable and the RTC alarm could not end one. With all three, a RAM test on
+  11 Dec with the ADSP node disabled reached deep sleep for the first time: over a 300 s
+  suspend the AOSS, CX and DDR counters rose by about 7870 each (230-260 s in total) and the RTC
+  alarm woke the phone. The ADSP is the blocker left: from about 40 s after boot it never
+  sleeps, and stopping it at runtime does not release its votes. The sensor DSP waking about
+  26 times a second ends each deep sleep early.
 - `optional/iccstep`: debug only. With `icc_step_ms=N` on the command line `sync_state` drops the
   boot votes one node at a time and logs each (`icc-step: dropped ...`); after a hang the last
   line names the node. Never for a normal build.

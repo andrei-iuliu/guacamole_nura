@@ -1,0 +1,30 @@
+Subject: [PATCH] arm64: dts: qcom: sm8150: route the PMIC interrupt through the PDC
+
+The SPMI arbiter interrupt goes straight to the GIC (SPI 481). When the SoC
+shuts the crystal down the GIC is off, and only interrupts that pass through
+the PDC wake it: the power key, the RTC alarm, the charger and a cable could
+then not end a real deep sleep, which looks like a hang. Use PDC pin 1, which
+qcom,pdc-ranges <0 480 94> maps to SPI 481, as sm8250 does with the same
+range.
+
+Needed for AOSS sleep; it does not enable it. On guacamole the power key,
+volume keys, cable and charger events and the RTC alarm work through the PDC,
+and the RTC alarm ended a 300 s suspend with 7876 AOSS sleeps in it.
+
+Nura-Category: upstream-fix
+Nura-Origin: nura 7.3 port, as in sm8250.dtsi. Found by the LG G8x port
+ (github.com/gauravsuman007/nura-g8x), whose phone never woke without it.
+Upstream-Status: not in mainline v7.3. Drop it once sm8150.dtsi upstream
+ uses the PDC for spmi_bus.
+---
+--- a/arch/arm64/boot/dts/qcom/sm8150.dtsi
++++ b/arch/arm64/boot/dts/qcom/sm8150.dtsi
+@@ -4533,7 +4533,7 @@
+ 			      <0x0 0x0c40a000 0x0 0x0026000>;
+ 			reg-names = "core", "chnls", "obsrvr", "intr", "cnfg";
+ 			interrupt-names = "periph_irq";
+-			interrupts = <GIC_SPI 481 IRQ_TYPE_LEVEL_HIGH>;
++			interrupts-extended = <&pdc 1 IRQ_TYPE_LEVEL_HIGH>;
+ 			qcom,ee = <0>;
+ 			qcom,channel = <0>;
+ 			#address-cells = <2>;

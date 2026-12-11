@@ -1,8 +1,9 @@
 # Nura 7.3 kernel; release 7.3.8-sm8150-guacamole-rc5. See flows/k73/README.md.
 # Mainline 7.3.8, the guacamole parts of the 7.0 fork (0000-*), the rc4 patches
 # under their rc4 numbers, the fixes 0080-0089, the test 0091 (display reset at
-# start), and 0092-0098 (interconnect votes and sync_state, the unused SoundWire
-# master off, for deep sleep); 0090 moved to optional/slpirails. See
+# start), and 0092-0101 (interconnect votes and sync_state, the unused SoundWire
+# master off, UFS and DSI PHY clock leaks, the PMIC wake through the PDC, for
+# deep sleep); 0090 moved to optional/slpirails. See
 # flows/k73/README.md.
 # Co-Maintainer: Viola Guerrera <guerrera.nicola@gmail.com>
 maintainer="Pan Ortiz <panjeoc@proton.me>"
@@ -127,6 +128,9 @@ source="
 	0096-arm64-dts-sm8150-make-the-cpu-memory-votes-active-only.patch
 	0097-interconnect-qcom-sm8150-keep-the-bcms-alive-that-sc8180x-keeps.patch
 	0098-arm64-dts-guacamole-disable-the-unused-soundwire-master.patch
+	0099-scsi-ufs-qcom-do-not-enable-the-lane-clocks-twice.patch
+	0100-drm-msm-dsi-phy-unprepare-the-interface-clock-when-idle.patch
+	0101-arm64-dts-sm8150-route-the-pmic-interrupt-through-the-pdc.patch
 "
 builddir="$srcdir/linux-$pkgver"
 
@@ -276,4 +280,7 @@ b58be2bd4e48f4db8c5c753ae24a3597428c27c360531ac1e34481b35cf9e4636846c411ca5658cf
 0fd3e1309b6674b2fb5515199b81c4941e1b6119805e4fde0d3fe2d3d21655230f76cdeb7547e5e911bef71d93a261b8c945b94389ec0d472500e9db30585628  0096-arm64-dts-sm8150-make-the-cpu-memory-votes-active-only.patch
 16897b03b710c6d59d5ab11b6121992b6adf7c68b9dd5d28bd200ec20bcf63f206946c5662250414034524aefd5c0caba757e7d36f36381393b0d5cb1829af93  0097-interconnect-qcom-sm8150-keep-the-bcms-alive-that-sc8180x-keeps.patch
 4c02391144760dd448decdabd679210a1621869be445c71c14491878e0edc21320cffb0b97ae58ef94d756ef6f3abc4f41a24a8809b96b84f160257263b30cea  0098-arm64-dts-guacamole-disable-the-unused-soundwire-master.patch
+70d6811e06e0bea1ae7b3b6b070ba2aa2e793e575fced83c79f8064dfe5135d2b09fb5e3952961cb7f5429a1c30908a4806ee0353ca40abf68bf77b3d057c869  0099-scsi-ufs-qcom-do-not-enable-the-lane-clocks-twice.patch
+fdaa15d2f9bd799dbc3ec76d25c6d0834374684938a07dfeb3ada05967d8cedacd7806887346279b0a2dcfe9b8db30a7390cb7377aa1f2f1f973e04358fda04c  0100-drm-msm-dsi-phy-unprepare-the-interface-clock-when-idle.patch
+157d231140c9488efc70abeac0105db95fa8b0a8b58a648a7ed0548abb83646d905006b0014028342ed50ef0b53a728eaaa618fd02fcab8f1f0d91daa6c76c84  0101-arm64-dts-sm8150-route-the-pmic-interrupt-through-the-pdc.patch
 "
