@@ -1,8 +1,17 @@
 # Authoritative workspace and runtime status
 
-## Current: the 7.3 test image on `boot_b`, rc4t Plasma rootfs kept (2026-12-09)
+## Current: the 7.3 test image with deep sleep, in use on the phone (2026-12-15)
 
-For the restart tests, `boot_b` holds the 7.3.8 test image of `flows/k73`
+The phone runs the 7.3.8 test image of `flows/k73` built from the recipe at
+`66297c8` (release `7.3.8-sm8150-guacamole-rc5`, patches up to `0105`). Confirmed
+on the device: deep sleep with the ADSP on (AOSS, CX and DDR counters in
+`/sys/kernel/debug/qcom_stats`), the speakers, and 3 of 3 screen-on runs without
+a reset. The rootfs and its installed 7.0 kernel package are unchanged, as
+below. Way back: the 9 Dec image (next section).
+
+## Before that: the 7.3 test image on `boot_b`, rc4t Plasma rootfs kept (2026-12-09)
+
+For the restart tests, `boot_b` held the 7.3.8 test image of `flows/k73`
 (release `7.3.8-sm8150-guacamole-rc5`, patches up to `0091`). It carries its
 modules in the initramfs and mounts them in memory, so the rootfs and its
 installed 7.0 kernel package are unchanged. It was booted from RAM before

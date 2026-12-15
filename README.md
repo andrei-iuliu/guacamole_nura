@@ -17,8 +17,8 @@ This repository contains the bringup workspace, kernel patches, device tree sour
 
 The current working checkpoint is **rc4t with Plasma**: the rootfs lives on
 `userdata`, and its boot image was on `boot_b` until 9 Dec 2026. Since then the
-test phone's `boot_b` holds the 7.3 test image of [flows/k73](flows/k73/README.md)
-for restart tests; the rc4t image is the way back. Speakers, Bluetooth
+test phone runs the 7.3 test image of [flows/k73](flows/k73/README.md), which
+since 15 Dec 2026 reaches deep sleep; the rc4t image is the way back. Speakers, Bluetooth
 and Wi-Fi work; see
 [workspace status](docs/WORKSPACE_STATUS.md), the authoritative record of what
 is installed, for verification results and known issues. Local tools, chroots,
