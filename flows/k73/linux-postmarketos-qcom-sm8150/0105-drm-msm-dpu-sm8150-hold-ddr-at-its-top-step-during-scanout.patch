@@ -1,0 +1,41 @@
+Subject: [PATCH] drm/msm/dpu: sm8150: hold DDR at its top step during scanout
+
+The DPU votes min_dram_ib as its peak on mdp0-mem and mdp1-mem, 800000
+kBps on SM8150, the lowest DDR step. On the OnePlus 7 Pro, once
+interconnect sync_state (0095) drops the boot floors and the ADSP sleeps
+(0103, 0104), the SoC hangs during scanout within the first minutes and
+the watchdog resets it silently. The hang needs the display on: with the
+screen blanked it does not happen, and it never happens after Plasma
+blanks the screen.
+
+A peak of 8368000 (DDR 2092 MHz, the top step) set through the DPU
+core_perf debugfs override was clean in 3 of 3 runs; 7216000 (1804 MHz)
+reset in 2 of 3, and test-client votes at 1017, 1555 and 1804 MHz reset
+as well. So the hang comes from DDR frequency changes during scanout,
+not from too little bandwidth. Raise min_dram_ib to the top step. It
+costs power only while the screen is on; with the screen off the DPU
+votes nothing and DDR can still drop for deep sleep.
+
+Nura-Category: local-workaround
+Nura-Origin: nura local (7.3), measured on the phone, Dec 2026.
+Upstream-Status: not for mainline as is; the root cause (why a DDR switch
+ during scanout stalls with the ADSP asleep) is not known.
+---
+--- a/drivers/gpu/drm/msm/disp/dpu1/catalog/dpu_5_0_sm8150.h
++++ b/drivers/gpu/drm/msm/disp/dpu1/catalog/dpu_5_0_sm8150.h
+@@ -328,7 +328,14 @@
+ 	.max_bw_high = 12800000,
+ 	.min_core_ib = 2400000,
+ 	.min_llcc_ib = 800000,
+-	.min_dram_ib = 800000,
++	/*
++	 * Hold DDR (and the LLCC clock coupled to it) at its top step while
++	 * the display scans out. With the boot bandwidth floors dropped
++	 * (interconnect sync_state) and the ADSP asleep, a DDR frequency
++	 * change during scanout stalls the SoC until the watchdog resets it
++	 * (OnePlus 7 Pro). Every lower step, up to 1804 MHz, still reset.
++	 */
++	.min_dram_ib = 8368000,
+ 	.min_prefill_lines = 24,
+ 	.danger_lut_tbl = {0xf, 0xffff, 0x0},
+ 	.safe_lut_tbl = {0xfff8, 0xf000, 0xffff},

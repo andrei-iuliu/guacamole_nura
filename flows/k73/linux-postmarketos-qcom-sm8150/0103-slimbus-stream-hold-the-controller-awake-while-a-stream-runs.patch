@@ -1,0 +1,122 @@
+Subject: [PATCH] slimbus: stream: hold the controller awake while a stream runs
+
+The core takes a runtime PM reference on the controller only while a
+message is sent. A running stream sends none, so the Qualcomm NGD
+autosuspends about 100 ms into it and asks the ADSP to turn SLIMbus off
+while data channels are active. The ADSP cannot do that, and when the
+stream really ends no request is sent again: the ADSP keeps the bus up and
+never sleeps.
+
+Take a reference in slim_stream_enable() and drop it in
+slim_stream_disable(). A stream whose channels are already active (an
+enable without a disable in between) takes no second reference, and a
+disable without a successful enable drops none.
+
+Nura-Category: upstream-fix
+Nura-Origin: nura 7.3, after the LG G8x port (github.com/gauravsuman007/nura-g8x,
+ kernel-src/extra-slim-stream-pm.py), where one 2 s capture stopped all
+ later ADSP sleep.
+Upstream-Status: not in mainline v7.3. Drop this patch once the core or the
+ NGD holds the controller awake for a running stream.
+---
+--- a/drivers/slimbus/stream.c
++++ b/drivers/slimbus/stream.c
+@@ -5,6 +5,7 @@
+ #include <linux/errno.h>
+ #include <linux/slab.h>
+ #include <linux/list.h>
++#include <linux/pm_runtime.h>
+ #include <linux/slimbus.h>
+ #include <uapi/sound/asound.h>
+ #include "slimbus.h"
+@@ -356,7 +357,7 @@
+  * Return: zero on success and error code on failure. From ASoC DPCM framework,
+  * this state is linked to trigger() start operation.
+  */
+-int slim_stream_enable(struct slim_stream_runtime *stream)
++static int __slim_stream_enable(struct slim_stream_runtime *stream)
+ {
+ 	DEFINE_SLIM_BCAST_TXN(txn, SLIM_MSG_MC_BEGIN_RECONFIGURATION,
+ 				3, SLIM_LA_MANAGER, NULL);
+@@ -396,6 +397,43 @@
+ 
+ 	return slim_do_transfer(ctrl, &txn);
+ }
++
++static bool slim_stream_active(struct slim_stream_runtime *stream)
++{
++	int i;
++
++	for (i = 0; i < stream->num_ports; i++)
++		if (stream->ports[i].ch.state == SLIM_CH_STATE_ACTIVE)
++			return true;
++
++	return false;
++}
++
++/*
++ * Messages take a runtime PM reference on the controller only while they are
++ * sent, but a running stream sends none. Hold one for the whole stream, or the
++ * controller suspends under it and tells the remote side that the bus is idle.
++ */
++int slim_stream_enable(struct slim_stream_runtime *stream)
++{
++	struct device *dev = stream->dev->ctrl->dev;
++	int ret;
++
++	if (slim_stream_active(stream))
++		return __slim_stream_enable(stream);
++
++	ret = pm_runtime_resume_and_get(dev);
++	if (ret < 0)
++		return ret;
++
++	ret = __slim_stream_enable(stream);
++	if (ret) {
++		pm_runtime_mark_last_busy(dev);
++		pm_runtime_put_autosuspend(dev);
++	}
++
++	return ret;
++}
+ EXPORT_SYMBOL_GPL(slim_stream_enable);
+ 
+ /**
+@@ -414,24 +452,35 @@
+ 	DEFINE_SLIM_BCAST_TXN(txn, SLIM_MSG_MC_BEGIN_RECONFIGURATION,
+ 				3, SLIM_LA_MANAGER, NULL);
+ 	struct slim_controller *ctrl = stream->dev->ctrl;
++	bool active;
+ 	int ret, i;
+ 
+ 	if (!stream->ports || !stream->num_ports)
+ 		return -EINVAL;
+ 
++	active = slim_stream_active(stream);
++
+ 	if (ctrl->disable_stream)
+ 		ctrl->disable_stream(stream);
+ 
+ 	ret = slim_do_transfer(ctrl, &txn);
+ 	if (ret)
+-		return ret;
++		goto out;
+ 
+ 	for (i = 0; i < stream->num_ports; i++)
+ 		slim_deactivate_remove_channel(stream, &stream->ports[i]);
+ 
+ 	txn.mc = SLIM_MSG_MC_RECONFIGURE_NOW;
+ 
+-	return slim_do_transfer(ctrl, &txn);
++	ret = slim_do_transfer(ctrl, &txn);
++out:
++	/* the reference that slim_stream_enable() took */
++	if (active) {
++		pm_runtime_mark_last_busy(ctrl->dev);
++		pm_runtime_put_autosuspend(ctrl->dev);
++	}
++
++	return ret;
+ }
+ EXPORT_SYMBOL_GPL(slim_stream_disable);
+ 

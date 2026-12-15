@@ -1,9 +1,10 @@
 # Nura 7.3 kernel; release 7.3.8-sm8150-guacamole-rc5. See flows/k73/README.md.
 # Mainline 7.3.8, the guacamole parts of the 7.0 fork (0000-*), the rc4 patches
 # under their rc4 numbers, the fixes 0080-0089, the test 0091 (display reset at
-# start), and 0092-0101 (interconnect votes and sync_state, the unused SoundWire
-# master off, UFS and DSI PHY clock leaks, the PMIC wake through the PDC, for
-# deep sleep); 0090 moved to optional/slpirails. See
+# start), and 0092-0101, 0103-0105 (interconnect votes and sync_state, the
+# unused SoundWire master off, UFS and DSI PHY clock leaks, the PMIC wake
+# through the PDC, SLIMbus runtime PM and channel removal, DDR held at its top
+# step during scanout, for deep sleep); 0090 moved to optional/slpirails. See
 # flows/k73/README.md.
 # Co-Maintainer: Viola Guerrera <guerrera.nicola@gmail.com>
 maintainer="Pan Ortiz <panjeoc@proton.me>"
@@ -131,6 +132,9 @@ source="
 	0099-scsi-ufs-qcom-do-not-enable-the-lane-clocks-twice.patch
 	0100-drm-msm-dsi-phy-unprepare-the-interface-clock-when-idle.patch
 	0101-arm64-dts-sm8150-route-the-pmic-interrupt-through-the-pdc.patch
+	0103-slimbus-stream-hold-the-controller-awake-while-a-stream-runs.patch
+	0104-slimbus-qcom-ngd-remove-the-channels-when-a-stream-stops.patch
+	0105-drm-msm-dpu-sm8150-hold-ddr-at-its-top-step-during-scanout.patch
 "
 builddir="$srcdir/linux-$pkgver"
 
@@ -283,4 +287,7 @@ b58be2bd4e48f4db8c5c753ae24a3597428c27c360531ac1e34481b35cf9e4636846c411ca5658cf
 70d6811e06e0bea1ae7b3b6b070ba2aa2e793e575fced83c79f8064dfe5135d2b09fb5e3952961cb7f5429a1c30908a4806ee0353ca40abf68bf77b3d057c869  0099-scsi-ufs-qcom-do-not-enable-the-lane-clocks-twice.patch
 fdaa15d2f9bd799dbc3ec76d25c6d0834374684938a07dfeb3ada05967d8cedacd7806887346279b0a2dcfe9b8db30a7390cb7377aa1f2f1f973e04358fda04c  0100-drm-msm-dsi-phy-unprepare-the-interface-clock-when-idle.patch
 157d231140c9488efc70abeac0105db95fa8b0a8b58a648a7ed0548abb83646d905006b0014028342ed50ef0b53a728eaaa618fd02fcab8f1f0d91daa6c76c84  0101-arm64-dts-sm8150-route-the-pmic-interrupt-through-the-pdc.patch
+0e3c6243b261120c6f83f8ab9d64ab5ded7a559d32eff9541b24e7f007e8e3010e83e936d5a56f409591079d4c0d7214eb360cf09bc3f585081f3dd7ea4cb399  0103-slimbus-stream-hold-the-controller-awake-while-a-stream-runs.patch
+19f1245680e32f46084b98e7f3b277022cae4e50344233ed6d85ac821de514952927b1289d5856bc681d8d20d1fb053666518e1ba50301270708ac5071160495  0104-slimbus-qcom-ngd-remove-the-channels-when-a-stream-stops.patch
+8d9a1586a63865bf5ce49fc32a9c9de956ed3748f2d692131973701380e955c10a7221c585b9029522b72596dd48f84158f184103f50c42fbf66c5d949d61264  0105-drm-msm-dpu-sm8150-hold-ddr-at-its-top-step-during-scanout.patch
 "

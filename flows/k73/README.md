@@ -108,6 +108,19 @@ lines (processor and memory speed) to the kernel log, and a slow start is saved 
   alarm woke the phone. The ADSP is the blocker left: from about 40 s after boot it never
   sleeps, and stopping it at runtime does not release its votes. The sensor DSP waking about
   26 times a second ends each deep sleep early.
+- `0103`-`0105`: deep sleep with the ADSP on, and sound. `0103` keeps the SLIMbus controller
+  runtime-resumed while a stream runs, `0104` removes the NGD channels when a stream stops (the
+  ADSP kept the bus running after the first stream); with both, the ADSP sleeps again after
+  playback. That exposed a silent watchdog reset in the first minutes after boot: with the boot
+  floors gone (`0095`), the ADSP asleep and the display scanning out, a DDR frequency change
+  stalls the SoC. It never happened with the screen off, and in the tests of 14 and 15 Dec
+  every DDR floor below the top step (1017 to 1804 MHz) still reset, so it is not a bandwidth
+  shortage. `0105` raises the DPU's DDR peak vote (`min_dram_ib`) on sm8150 to the top step,
+  2092 MHz, while the display is on; with the screen off the display votes nothing. RAM test of
+  this recipe on 15 Dec: 3 of 3 screen-on runs clean (the same setup without `0105` reset in 2
+  of 3); over about 15 min unplugged with the screen off the AOSS, CX and DDR counters rose by
+  about 10800 each (316-356 s in total), with no reset; the speakers play. The root cause of the
+  stall is not known: drop `0105` once it is, and measure its screen-on power cost.
 - `optional/iccstep`: debug only. With `icc_step_ms=N` on the command line `sync_state` drops the
   boot votes one node at a time and logs each (`icc-step: dropped ...`); after a hang the last
   line names the node. Never for a normal build.
