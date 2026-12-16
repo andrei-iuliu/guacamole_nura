@@ -1,0 +1,68 @@
+Subject: [PATCH] ASoC: codecs: wcd934x: MCLK for capture, replay the cache when it starts
+
+The codec's digital core ignores register writes while MCLK is off, but
+the regmap cache still records them, so the mixer reads back the values
+it was given. Nothing in the capture path depends on the "MCLK" supply;
+only the playback-side DT route "RX_BIAS" -> "MCLK" does. guacamole plays
+through TFA9874 amps on MI2S, so the codec clock ran only because the
+SoundWire master held it. With that master disabled (0098, deep sleep)
+the main mic recorded digital zeros.
+
+Mainline (34430741db6b, 7.4) keeps MCLK on from component probe, which
+holds the codec extclk (LN_BB_CLK2) for good. That commit names the
+alternative taken here, which the downstream tavil driver uses after a
+digital core power collapse, so the clocks are off while nothing records:
+
+- AIF1/2/3 CAP depend on MCLK, so capture and the call uplink turn the
+  clock on and DAPM turns it off again afterwards;
+- when the first sysclk user enables the clock, mark the cache dirty and
+  replay the digital core range (0x0a01-0x0fff), so mixer, hw_params
+  and init writes made while it was off reach the codec.
+
+Nura-Category: upstream-fix
+Nura-Origin: nura 7.3 port (design from mainline 34430741db6b's notes and downstream tavil)
+Upstream-Status: not in mainline (mainline keeps MCLK always on since 34430741db6b, after v7.3)
+---
+--- a/sound/soc/codecs/wcd934x.c
++++ b/sound/soc/codecs/wcd934x.c
+@@ -1263,6 +1263,14 @@
+ 	return 0;
+ }
+ 
++/*
++ * The digital core (pages 0x0a-0x0f) ignores register writes while MCLK is
++ * off; the regmap cache still records them. Same range as the downstream
++ * tavil driver restores after a digital core power collapse.
++ */
++#define WCD934X_DIG_CORE_REG_MIN	0x0a01
++#define WCD934X_DIG_CORE_REG_MAX	0x0fff
++
+ static int wcd934x_enable_ana_bias_and_sysclk(struct wcd934x_codec *wcd)
+ {
+ 	scoped_guard(mutex, &wcd->sysclk_mutex) {
+@@ -1320,6 +1328,14 @@
+ 
+ 	wcd934x_set_sido_input_src(wcd, SIDO_SOURCE_RCO_BG);
+ 
++	/*
++	 * Writes made while the clock was off reached only the cache.
++	 * Replay them now that the digital core runs again.
++	 */
++	regcache_mark_dirty(wcd->regmap);
++	regcache_sync_region(wcd->regmap, WCD934X_DIG_CORE_REG_MIN,
++			     WCD934X_DIG_CORE_REG_MAX);
++
+ 	return 0;
+ }
+ 
+@@ -5697,6 +5713,10 @@
+ 	{"AIF1 CAP", NULL, "AIF1_CAP Mixer"},
+ 	{"AIF2 CAP", NULL, "AIF2_CAP Mixer"},
+ 	{"AIF3 CAP", NULL, "AIF3_CAP Mixer"},
++	/* The TX path (decimators) needs the digital core clock. */
++	{"AIF1 CAP", NULL, "MCLK"},
++	{"AIF2 CAP", NULL, "MCLK"},
++	{"AIF3 CAP", NULL, "MCLK"},
+ 
+ 	WCD934X_SLIM_TX_AIF_PATH(0),
+ 	WCD934X_SLIM_TX_AIF_PATH(1),

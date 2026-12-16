@@ -4,8 +4,9 @@ Mainline 7.3.8 for the OnePlus 7 Pro. Release `7.3.8-sm8150-guacamole-rc5`.
 The phone and the `./nura build` flow still use the 7.0 kernel in `flows/rc4`;
 nothing there depends on this folder.
 
-Since 15 Dec 2026 the test phone runs the RAM-only test image below, built from this recipe (up
-to `0105`, deep sleep with the ADSP on); before, from 9 Dec, the image with `0090` and `0091`.
+Since 16 Dec 2026 the phone uses the test image below, built from this recipe up to `0108`
+(the microphone fix); from 15 Dec, the image up to `0105` (deep sleep with the ADSP on); before,
+from 9 Dec, the image with `0090` and `0091`.
 Each was booted from RAM first. No 7.3 package is installed.
 
 ```
@@ -122,6 +123,21 @@ lines (processor and memory speed) to the kernel log, and a slow start is saved 
   of 3); over about 15 min unplugged with the screen off the AOSS, CX and DDR counters rose by
   about 10800 each (316-356 s in total), with no reset; the speakers play. The root cause of the
   stall is not known: drop `0105` once it is, and measure its screen-on power cost.
+- `0106`-`0107`: the kernel side of call audio. `0106` is the q6voice series (MVM, CVS and CVP
+  services, the `VoiceMMode1` front end, CVD 2.3 init) from sdm845-mainline `sdm845/7.1-dev`,
+  without its internal MI2S ports (7.3 has `LPI_MI2S_*`), TDM ports and q6asm hack. `0107` adds
+  the services and the voice DAI link to the DT. Without userspace (q6voiced, a Voice Call UCM
+  verb) nothing uses them. Tested 15 Dec: the call downlink plays on both speakers; the uplink is
+  silent because nothing starts the codec's SLIMbus TX stream (q6voiced only prepares the PCMs).
+- `0108`: the microphone. The WCD9340's digital core ignores register writes while MCLK is off,
+  and nothing on the capture path asked for MCLK; the SoundWire master held it until `0098`
+  disabled it, so from then on the mic recorded zeros. Mainline 7.4 keeps MCLK (and the codec's
+  extclk, LN_BB_CLK2) on from probe. `0108` instead makes the capture AIFs depend on MCLK and
+  replays the cached digital-core registers (`0x0a01`-`0x0fff`, as the downstream driver does)
+  when the clock starts, so the clocks are off when nothing records. RAM test 16 Dec: the mic
+  records, the extclk and MCLK are off when idle, and the share of suspended time spent in deep
+  sleep was 67-72% (74% without the fix, 64% with mainline's always-on clock; all short
+  suspends, so these do not separate the two designs).
 - `optional/iccstep`: debug only. With `icc_step_ms=N` on the command line `sync_state` drops the
   boot votes one node at a time and logs each (`icc-step: dropped ...`); after a hang the last
   line names the node. Never for a normal build.

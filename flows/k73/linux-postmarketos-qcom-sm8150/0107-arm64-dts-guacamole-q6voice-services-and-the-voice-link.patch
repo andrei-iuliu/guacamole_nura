@@ -1,0 +1,104 @@
+Subject: [PATCH] arm64: dts: sm8150, guacamole: q6voice services and the voice link
+
+Add the ADSP voice services MVM (0x9), CVS (0xa) and CVP (0xb) to the
+SM8150 APR, disabled, as sdm845-mainline does for SDM845. On guacamole,
+enable them, select the CVD 2.3 start-up sequence and add the VoiceMMode1
+front end to the sound card, so call audio can run on the ADSP (0106) and
+be routed to the speakers (QUAT_MI2S_RX) and the main mic (SLIMBUS_0_TX).
+
+Nura-Category: device-dt
+Nura-Origin: nura 7.3, after sdm845-mainline "arm64: dts: qcom: sdm845: Add
+ q6voice APR service device nodes" (Joel Selvaraj, Casey Connolly) and the
+ sdm845-oneplus voicemmode1 link and q6voicedai reg.
+Upstream-Status: n/a: needs 0106, which is not upstream
+---
+diff --git a/arch/arm64/boot/dts/qcom/sm8150-oneplus-guacamole-nura.dtsi b/arch/arm64/boot/dts/qcom/sm8150-oneplus-guacamole-nura.dtsi
+index 296c5c8..ff6081a 100644
+--- a/arch/arm64/boot/dts/qcom/sm8150-oneplus-guacamole-nura.dtsi
++++ b/arch/arm64/boot/dts/qcom/sm8150-oneplus-guacamole-nura.dtsi
+@@ -16,6 +16,7 @@
+ #include <dt-bindings/input/linux-event-codes.h>
+ #include <dt-bindings/leds/common.h>
+ #include <dt-bindings/sound/qcom,q6asm.h>
++#include <dt-bindings/sound/qcom,q6voice.h>
+ 
+ / {
+ 	qcom,msm-name = "SM8150 V2";
+@@ -666,6 +667,41 @@
+ 			sound-dai = <&wcd9340 3>;
+ 		};
+ 	};
++
++	/*
++	 * Call audio: the ADSP runs the voice session (q6voice); q6voiced
++	 * opens this front end while a call is active. UCM picks the ports
++	 * ("QUAT_MI2S_RX Voice Mixer VoiceMMode1", "VoiceMMode1 Capture Mixer
++	 * SLIMBUS_0_TX").
++	 */
++	voicemmode1-dai-link {
++		link-name = "VoiceMMode1";
++		cpu {
++			sound-dai = <&q6voicedai VOICEMMODE1>;
++		};
++	};
++};
++
++/* Voice services on the ADSP for call audio (q6voice). */
++&q6mvm {
++	status = "okay";
++};
++
++&q6cvs {
++	status = "okay";
++};
++
++&q6cvp {
++	status = "okay";
++};
++
++&q6voicedai {
++	/* SM8150's CVD needs the 2.3 start-up sequence (as SDM670). */
++	qcom,cvd-v2.3;
++
++	dai@1 {
++		reg = <VOICEMMODE1>;
++	};
+ };
+ 
+ /*
+diff --git a/arch/arm64/boot/dts/qcom/sm8150.dtsi b/arch/arm64/boot/dts/qcom/sm8150.dtsi
+index e48a055..ed09f43 100644
+--- a/arch/arm64/boot/dts/qcom/sm8150.dtsi
++++ b/arch/arm64/boot/dts/qcom/sm8150.dtsi
+@@ -4649,6 +4649,31 @@
+ 							#sound-dai-cells = <0>;
+ 						};
+ 					};
++
++					q6mvm: apr-service@9 {
++						compatible = "qcom,q6mvm";
++						reg = <APR_SVC_ADSP_MVM>;
++						status = "disabled";
++
++						q6voicedai: dais {
++							compatible = "qcom,q6voice-dais";
++							#address-cells = <1>;
++							#size-cells = <0>;
++							#sound-dai-cells = <1>;
++						};
++					};
++
++					q6cvs: apr-service@a {
++						compatible = "qcom,q6cvs";
++						reg = <APR_SVC_ADSP_CVS>;
++						status = "disabled";
++					};
++
++					q6cvp: apr-service@b {
++						compatible = "qcom,q6cvp";
++						reg = <APR_SVC_ADSP_CVP>;
++						status = "disabled";
++					};
+ 				};
+ 
+ 				fastrpc {

@@ -4,8 +4,9 @@
 # start), and 0092-0101, 0103-0105 (interconnect votes and sync_state, the
 # unused SoundWire master off, UFS and DSI PHY clock leaks, the PMIC wake
 # through the PDC, SLIMbus runtime PM and channel removal, DDR held at its top
-# step during scanout, for deep sleep); 0090 moved to optional/slpirails. See
-# flows/k73/README.md.
+# step during scanout, for deep sleep), 0106-0107 (q6voice call audio from
+# sdm845-mainline and its DT nodes), 0108 (wcd934x MCLK for capture); 0090
+# moved to optional/slpirails. See flows/k73/README.md.
 # Co-Maintainer: Viola Guerrera <guerrera.nicola@gmail.com>
 maintainer="Pan Ortiz <panjeoc@proton.me>"
 _flavor="postmarketos-qcom-sm8150"
@@ -135,6 +136,9 @@ source="
 	0103-slimbus-stream-hold-the-controller-awake-while-a-stream-runs.patch
 	0104-slimbus-qcom-ngd-remove-the-channels-when-a-stream-stops.patch
 	0105-drm-msm-dpu-sm8150-hold-ddr-at-its-top-step-during-scanout.patch
+	0106-asoc-qdsp6-q6voice-call-audio-from-sdm845-mainline.patch
+	0107-arm64-dts-guacamole-q6voice-services-and-the-voice-link.patch
+	0108-asoc-wcd934x-mclk-for-capture-and-resync-on-enable.patch
 "
 builddir="$srcdir/linux-$pkgver"
 
@@ -195,7 +199,7 @@ package() {
 
 sha512sums="
 0cd5712702e22cd123864b41c585f70f20ad02c3439b0a35fb29097b8b54e9426f8431ce254ffefcf6a67f0a82c4916267dac587fca595d0c5675017cd271f4d  linux-7.3.8.tar.xz
-849e1ac9ba1c9fd7d58efa85922d6754734475ae0f1d68258b0548bf880a867c90b08939dbb719955f9aa0f032498e274cdda01c16f0cd3a1f0a7ab003b91dc8  config-postmarketos-qcom-sm8150.aarch64
+47f9a26895de5e1344c29ec514dd0d7bf91acf951c8b53cb0deb58e60470acb87f1aa2b2ad7e0815911e417524d79b1a75ffc5bad80bf8974596d16a26d3d017  config-postmarketos-qcom-sm8150.aarch64
 192c88602adaddca37d3294791ecd31a007d7254c99420b2992b5433b2b5ca1cd3d1b9a32c0157aa999cd3fdfac0adefad9a0b163f5ef9e0670dde3456c6ecaf  0000-1-arm64-dts-sm8150-oneplus-guacamole-base.patch
 23436900793b6b43b7a49ad1b4b2417984707221f9f0cbd88106554da900cc6a9188de625c1b6f32c3ffe5d80c91dd366afa66975eb54c9e5b17ebb93e064867  0000-2-net-ipa-add-ipa-v4.1.patch
 ed14bed5057af07b981684f6c6579758c5df41cbdf1d0359dc4c76aecf0e60db5fbef59ebf4699013bced71aad2936b76b877548b51bce50644af9b2022339f9  0000-3-arm64-dts-sm8150-drop-the-mdss-reset.patch
@@ -290,4 +294,7 @@ fdaa15d2f9bd799dbc3ec76d25c6d0834374684938a07dfeb3ada05967d8cedacd7806887346279b
 0e3c6243b261120c6f83f8ab9d64ab5ded7a559d32eff9541b24e7f007e8e3010e83e936d5a56f409591079d4c0d7214eb360cf09bc3f585081f3dd7ea4cb399  0103-slimbus-stream-hold-the-controller-awake-while-a-stream-runs.patch
 19f1245680e32f46084b98e7f3b277022cae4e50344233ed6d85ac821de514952927b1289d5856bc681d8d20d1fb053666518e1ba50301270708ac5071160495  0104-slimbus-qcom-ngd-remove-the-channels-when-a-stream-stops.patch
 8d9a1586a63865bf5ce49fc32a9c9de956ed3748f2d692131973701380e955c10a7221c585b9029522b72596dd48f84158f184103f50c42fbf66c5d949d61264  0105-drm-msm-dpu-sm8150-hold-ddr-at-its-top-step-during-scanout.patch
+ca2cd0728bba7e3030eca163c7899dbbf8c0e36a69e66475cb474b819c23cb41e2e3417c76d7054a004e95ea6ae11ce5456b2353ba847c4f0054836f4ac2132f  0106-asoc-qdsp6-q6voice-call-audio-from-sdm845-mainline.patch
+041cb56831abae78abf96ca3a55dad273fea96c54daf439ac950a7d7b5229798da47babd5b3cb6a95836b7179d79e0c2d6a554dc41c60603aa10a65fc4ac629c  0107-arm64-dts-guacamole-q6voice-services-and-the-voice-link.patch
+68a0ac2532a11fed30933974dec4e19187eef6847e4a7a49306a138feeb83c8b809abe9d4998e56fc08fd28ef38a148e3184c9a0bc5b7f5bcc78ce979d699103  0108-asoc-wcd934x-mclk-for-capture-and-resync-on-enable.patch
 "
