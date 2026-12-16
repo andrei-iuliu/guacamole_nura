@@ -224,9 +224,10 @@ LIBCAMERA_ABI = "99990.8.0-r1"
 CAMERA_APP = UI_PROFILE["camera_app"]
 CAMERA_APP_LIBCAMERA_ABI = "so:libcamera.so.0.8"
 # The historical rear1 APKs are 0.7.2-r0; the recipe built by a fresh baseline
-# is r1 (patches 0022 AF control validation, 0023 exposure target, 0024 manual exposure controls,
-# 0025 white balance without clipped pixels, 0026-0027 lens shading, 0028 highlight priority, 0029 denoise and sharpen).
-LIBRARY_REAR = "0.7.2-r1" if FRESH_BASELINE else "0.7.2-r0"
+# is r2 (patches 0022 AF control validation, 0023 exposure target, 0024 manual exposure controls,
+# 0025 white balance without clipped pixels, 0026-0027 lens shading, 0028 highlight priority, 0029 denoise and sharpen,
+# 0030 camera names by role).
+LIBRARY_REAR = "0.7.2-r2" if FRESH_BASELINE else "0.7.2-r0"
 BASELINE_HOOK_VERSION = "4.2.1-r4"
 CANDIDATE_HOOK_VERSION = os.environ.get("NURA_NETBOOT_HOOK_VERSION", BASELINE_HOOK_VERSION)
 LOCAL_USERDATA = os.environ.get("NURA_LOCAL_USERDATA") == "1"
