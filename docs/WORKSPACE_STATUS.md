@@ -1,6 +1,16 @@
 # Authoritative workspace and runtime status
 
-## Current: the 7.3 test image with the microphone fix, in use on the phone (2026-12-16)
+## Current: the 7.3 test image with the camera fix, in use on the phone (2026-12-16)
+
+The phone runs the 7.3.8 test image of `flows/k73` built from the recipe at
+`db69a2b` (patches up to `0110`): the image below plus the camera fix (`0110`,
+camcc votes turbo on MMCX; a stream with the screen off had frozen the camera
+and reset the phone). Confirmed on the device: screen off mid-stream 3 of 3 and
+a start with the screen off ran 900 frames at 30 fps, no camera vote when idle,
+deep sleep 79% of a 708 s suspend. Way back: the microphone-fix image (next
+section).
+
+## Before that: the 7.3 test image with the microphone fix (2026-12-16)
 
 The phone runs the 7.3.8 test image of `flows/k73` built from the recipe at
 `f38284a` (patches up to `0108`): the image below plus the microphone fix

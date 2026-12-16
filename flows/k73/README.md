@@ -4,8 +4,9 @@ Mainline 7.3.8 for the OnePlus 7 Pro. Release `7.3.8-sm8150-guacamole-rc5`.
 The phone and the `./nura build` flow still use the 7.0 kernel in `flows/rc4`;
 nothing there depends on this folder.
 
-Since 16 Dec 2026 the phone uses the test image below, built from this recipe up to `0108`
-(the microphone fix); from 15 Dec, the image up to `0105` (deep sleep with the ADSP on); before,
+Since 16 Dec 2026 the phone uses the test image below, built from this recipe up to `0110`
+(the camera fix; `0109` is not used); earlier on 16 Dec, the image up to `0108` (the microphone
+fix); from 15 Dec, the image up to `0105` (deep sleep with the ADSP on); before,
 from 9 Dec, the image with `0090` and `0091`.
 Each was booted from RAM first. No 7.3 package is installed.
 
