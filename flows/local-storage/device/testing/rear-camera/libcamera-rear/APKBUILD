@@ -2,7 +2,7 @@
 maintainer="Nura local bring-up <nura@example.invalid>"
 pkgname=libcamera-rear
 pkgver=0.7.2
-pkgrel=1
+pkgrel=2
 pkgdesc="Isolated Nura rear-camera software ISP test stack"
 url="https://libcamera.org/"
 arch="aarch64"
@@ -43,6 +43,7 @@ source="https://gitlab.freedesktop.org/camera/libcamera/-/archive/v$pkgver/libca
 	0027-libcamera-software-isp-apply-lens-shading-to-the-statistics.patch
 	0028-libcamera-software-isp-highlight-priority-auto-exposure.patch
 	0029-libcamera-software-isp-noise-reduction-and-sharpening.patch
+	0030-libcamera-simple-distinct-camera-names.patch
 	cam-rear
 	imx586.yaml
 	imx481.yaml
@@ -100,6 +101,7 @@ bb2aaab8bea474a67c84062ffbd5bdb1c828b04fd09925f7c5192c09ebc399d78218af1f76528288
 f2f48c6505848faeb2412e0ea372db7a253c6a3877532e466fb154cd528f8c36fd5be310a2290b9e1904bb7a44e838e458d3ad9f65a9291b42411dce91f1eee7  0027-libcamera-software-isp-apply-lens-shading-to-the-statistics.patch
 b4777e4f5e5ccf10d1895a9ca64d6080f3604cdbc7d091b60a98245f8d6bb908f9e7cdab4add6b0cb4d71cbafedd191398c3586a6564d5ce6dc3886e33542c83  0028-libcamera-software-isp-highlight-priority-auto-exposure.patch
 cefcb97acfb09437055e6d997a32b5d12a17df9a962e23c00d6f1e2560dbe87512776876488419702a380a799f5b1f21bfa3bfa1e90f548d022c6fc95b13dfcd  0029-libcamera-software-isp-noise-reduction-and-sharpening.patch
+403aaa9a218f2083e7f1531f59a030c1ae0380b6e0d9b79e7517c5ea13c1c39dfd96cbeaf783e31c36f0ba84afbf9bad81819dab487e6e2752f0bb5634680a7c  0030-libcamera-simple-distinct-camera-names.patch
 3c861f6a9773e01b560fe4e1db0ef3f6001a95f113272718356372191277a7a03bfecea59ac04132b9abb9161cdb84d1cdfefb3d60c966d916cca019af0bcf16  cam-rear
 f94e06ea09682714638e04068b0183a854512592a4d7ca17a14a69cf2281fdb2c7b9139337f9e5f3bb2d773226fea46c9914b2e9996ff7c8b49ff106237d80f6  imx586.yaml
 799733eb9a1f35597c738fcfa778d44be3209655308b3f222286b65b6876bf1ad87e6f85e3bf4749989f65050115091c54707287c1a0dd7bf18069e06fb7650f  imx481.yaml
