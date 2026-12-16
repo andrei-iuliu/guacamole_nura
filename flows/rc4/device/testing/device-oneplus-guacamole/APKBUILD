@@ -35,13 +35,16 @@
 # splash shows without touching the kernel command line; a
 # ConditionKernelCommandLine=!pmos.debug-shell keeps the debug image's
 # text on the panel.
+# pkgrel 25 adds the Voice Call UCM verb (VoiceCall.conf: speakers + main mic
+# joined to VoiceMMode1). guacamole.conf offers it only when the q6voice
+# mixers exist (7.3 patches 0106/0107), so other kernels keep HiFi only.
 # Reference: <https://postmarketos.org/devicepkg>
 # Co-Maintainer: Uclydde <julianbraha@gmail.com>
 maintainer="Casey Connolly <kcxt@postmarketos.org>"
 pkgname=device-oneplus-guacamole
 pkgdesc="OnePlus 7 Pro"
 pkgver=4
-pkgrel=24
+pkgrel=25
 url="https://postmarketos.org"
 license="MIT"
 arch="aarch64"
@@ -92,6 +95,7 @@ source="
 	90-ath10k-wowlan.rules
 	10-wifi-wowlan
 	HiFi.conf
+	VoiceCall.conf
 	guacamole.conf
 	guacamole-bdaddr
 	guacamole-bdaddr.service
@@ -154,6 +158,8 @@ package() {
 	# ALSA UCM: TFA9874 speakers on QUAT_MI2S_RX, handset mic on SLIMBUS_0_TX.
 	install -Dm644 "$srcdir/HiFi.conf" \
 		"$pkgdir/usr/share/alsa/ucm2/OnePlus/guacamole/HiFi.conf"
+	install -Dm644 "$srcdir/VoiceCall.conf" \
+		"$pkgdir/usr/share/alsa/ucm2/OnePlus/guacamole/VoiceCall.conf"
 	install -Dm644 "$srcdir/guacamole.conf" \
 		"$pkgdir/usr/share/alsa/ucm2/conf.d/sm8150/OnePlus 7 Pro.conf"
 
@@ -380,7 +386,8 @@ c32b679c7d9cc8745ab6ca538473fa46dc96122e2b99823fe54aed06701fb921708c4e2f9d115d1d
 940aedbb0a39179ecde436980b27762a3690009c60f9878b4ab0f54d81e7e3e35098cabbf664effdf9aafe835ce65228ebcf97766eb45081d9cbc2cdcd320020  90-ath10k-wowlan.rules
 09251783365a3c3128e794baee6e5f5bd7b543fc46c707c558519e81f2efa71d2d2223cca321e243a0887beeab1460577d0081e2d3bdd8d78930a4b4512c5ea2  10-wifi-wowlan
 859501fa18311f1cea9f9c6231046d2eab7d15f031e9970e0ddb5ba8f875d2f135dbdbb62543c0df4304ee552f827efd15fc8299007115e15ca6a8fdaabfed1f  HiFi.conf
-b3dc15594284308d6d413d0b54d7d24246514e747eaf1b39999c417a5340b243ce4e7d3d250cc8134ab7ea02e6261c6d0b43b2bdc693370fb7ba9e2d31247bbc  guacamole.conf
+197f0ed294b4c7aae4a8965cc047b54e1b93367b436c771ad7a6767a05f49dafbb75a77f2913866adbd0d66e3ecf860580294f15ca7cb21c72b242d70aba5e26  VoiceCall.conf
+822a4baa602941d7ae69f94095d766a71615f795c656c7bfbef55f9598cc4ea82b2ac50bcf3d54017a22f2f7f8deeef818fa148fc3de07b4b4f2a6df9d5a2d88  guacamole.conf
 13d7118458c6eb54c59b76d24ad2cd19f90f4227bc6dc38f2da82e74d638f998d4fbe3baf09f5c96d7309510138575b671efe2c0a819adbadf6f9e8be0f98bee  guacamole-bdaddr
 0a475cbb04f25cd09c943deed6109cf0a9367ceda57284b18a6ce80402f9cd802f352bca06df5305cc64b5845149c09804dd44604aab31dfb090dea29befb5a7  guacamole-bdaddr.service
 2a1b701c9efb5281e2db68932a9d832421fdfa6272094f6aa184c2959cee3370b8725e4c07c671b555a2a4021740ceab7b62ebf119b702ef810c848664c9116f  90-guacamole-bdaddr.rules
