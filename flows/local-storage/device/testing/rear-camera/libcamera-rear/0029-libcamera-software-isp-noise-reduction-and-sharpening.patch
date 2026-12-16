@@ -245,10 +245,10 @@ index 0000000..1cae53c
 +
 +} /* namespace libcamera */
 diff --git a/src/ipa/softisp/algorithms/meson.build b/src/ipa/softisp/algorithms/meson.build
-index 12c20e1..21b66e9 100644
+index 61a259d..b382c73 100644
 --- a/src/ipa/softisp/algorithms/meson.build
 +++ b/src/ipa/softisp/algorithms/meson.build
-@@ -7,6 +7,7 @@ softisp_ipa_algorithms = files([
+@@ -8,6 +8,7 @@ softisp_ipa_algorithms = files([
      'agc.cpp',
      'blc.cpp',
      'ccm.cpp',

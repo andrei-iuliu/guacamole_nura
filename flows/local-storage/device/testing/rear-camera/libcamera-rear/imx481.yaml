@@ -33,9 +33,11 @@ algorithms:
             qLo: 0.98
             qHi: 1.0
             yTarget: 0.0
-  # Highlight headroom and digital gain (patch 0018), then keeping exposure and
-  # white balance across configurations (patch 0015): after Agc and Awb.
+  # Highlight headroom and digital gain (patch 0018), the AeState metadata
+  # (patch 0024), then keeping exposure and white balance across
+  # configurations (patch 0015): after Agc and Awb.
   - Headroom:
+  - AeState:
   - KeepState:
   - Af:
 ...

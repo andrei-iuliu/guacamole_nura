@@ -122,9 +122,11 @@ algorithms:
             qHi: 1.0
             yTarget: 0.75
       maxHighlightEv: 2.5
-  # Highlight headroom and digital gain (patch 0018), then keeping exposure and
-  # white balance across configurations (patch 0015): after Agc and Awb.
+  # Highlight headroom and digital gain (patch 0018), the AeState metadata
+  # (patch 0024), then keeping exposure and white balance across
+  # configurations (patch 0015): after Agc and Awb.
   - Headroom:
+  - AeState:
   - KeepState:
   # Noise reduction and sharpening in the GPU debayer's second pass (patch
   # 0029, from Omarchy Mobile); Omarchy's defaults, approved live 2026-11-21.

@@ -1,0 +1,139 @@
+From: andrei-iuliu <9379572+andrei-iuliu@users.noreply.github.com>
+Subject: [PATCH] libcamera: software_isp: publish the auto exposure state
+
+libcamera 0.8's libipa AGC publishes the manual exposure and gain controls
+that 0.7.2 added in this patch (ExposureTimeMode, AnalogueGainMode, AeEnable,
+ExposureTime, AnalogueGain, ExposureValue), but not AeState, which
+applications read to wait for exposure to settle before a still. A new
+AeState algorithm, listed after Agc in the tuning file, reports idle while
+exposure time and gain are both manual, converged once the AGC's exposure
+times gain has held within 1% for three frames with statistics, and
+searching otherwise.
+---
+diff --git a/src/ipa/softisp/algorithms/ae_state.cpp b/src/ipa/softisp/algorithms/ae_state.cpp
+new file mode 100644
+index 0000000..6659c23
+--- /dev/null
++++ b/src/ipa/softisp/algorithms/ae_state.cpp
+@@ -0,0 +1,73 @@
++/* SPDX-License-Identifier: LGPL-2.1-or-later */
++/*
++ * Report the auto exposure state
++ *
++ * The libipa AGC publishes the exposure controls but not AeState, which
++ * applications read to wait for exposure to settle, for example before a
++ * still. Listed after Agc in the tuning file, this algorithm reports idle
++ * while both exposure time and gain are manual, converged once the AGC's
++ * exposure times gain has held within 1% for three frames with statistics,
++ * and searching otherwise.
++ */
++
++#include "ae_state.h"
++
++#include <algorithm>
++#include <cmath>
++
++#include <libcamera/control_ids.h>
++
++namespace libcamera {
++
++namespace ipa::softisp::algorithms {
++
++namespace {
++
++constexpr double kStableTolerance = 0.01;
++constexpr unsigned int kConvergedSamples = 3;
++
++} /* namespace */
++
++int AeState::configure([[maybe_unused]] IPAContext &context,
++		       [[maybe_unused]] const IPAConfigInfo &configInfo)
++{
++	exposure_ = 0.0;
++	stableSamples_ = 0;
++	return 0;
++}
++
++void AeState::process(IPAContext &context,
++		      [[maybe_unused]] const uint32_t frame,
++		      IPAFrameContext &frameContext,
++		      const SwIspStats *stats,
++		      ControlList &metadata)
++{
++	if (!frameContext.agc.autoExposureEnabled &&
++	    !frameContext.agc.autoGainEnabled) {
++		stableSamples_ = 0;
++		metadata.set(controls::AeState, controls::AeStateIdle);
++		return;
++	}
++
++	if (stats && stats->valid) {
++		const auto &automatic = context.activeState.agc.automatic;
++		const double exposure = automatic.exposure * automatic.gain;
++
++		if (exposure_ > 0.0 &&
++		    std::abs(exposure - exposure_) <= kStableTolerance * exposure_)
++			stableSamples_ = std::min(stableSamples_ + 1, 100U);
++		else
++			stableSamples_ = 0;
++		exposure_ = exposure;
++	}
++
++	metadata.set(controls::AeState, stableSamples_ >= kConvergedSamples
++						? controls::AeStateConverged
++						: controls::AeStateSearching);
++}
++
++REGISTER_IPA_ALGORITHM(AeState, "AeState")
++
++} /* namespace ipa::softisp::algorithms */
++
++} /* namespace libcamera */
+diff --git a/src/ipa/softisp/algorithms/ae_state.h b/src/ipa/softisp/algorithms/ae_state.h
+new file mode 100644
+index 0000000..9185882
+--- /dev/null
++++ b/src/ipa/softisp/algorithms/ae_state.h
+@@ -0,0 +1,30 @@
++/* SPDX-License-Identifier: LGPL-2.1-or-later */
++/*
++ * Report the auto exposure state
++ */
++
++#pragma once
++
++#include "algorithm.h"
++
++namespace libcamera {
++
++namespace ipa::softisp::algorithms {
++
++class AeState : public Algorithm
++{
++public:
++	int configure(IPAContext &context, const IPAConfigInfo &configInfo) override;
++	void process(IPAContext &context, const uint32_t frame,
++		     IPAFrameContext &frameContext,
++		     const SwIspStats *stats,
++		     ControlList &metadata) override;
++
++private:
++	double exposure_ = 0.0;
++	unsigned int stableSamples_ = 0;
++};
++
++} /* namespace ipa::softisp::algorithms */
++
++} /* namespace libcamera */
+diff --git a/src/ipa/softisp/algorithms/meson.build b/src/ipa/softisp/algorithms/meson.build
+index 12c20e1..61a259d 100644
+--- a/src/ipa/softisp/algorithms/meson.build
++++ b/src/ipa/softisp/algorithms/meson.build
+@@ -2,6 +2,7 @@
+ 
+ softisp_ipa_algorithms = files([
+     'adjust.cpp',
++    'ae_state.cpp',
+     'af.cpp',
+     'awb.cpp',
+     'agc.cpp',
