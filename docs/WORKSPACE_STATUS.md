@@ -1,8 +1,17 @@
 # Authoritative workspace and runtime status
 
-## Current: the 7.3 test image with deep sleep, in use on the phone (2026-12-15)
+## Current: the 7.3 test image with the microphone fix, in use on the phone (2026-12-16)
 
 The phone runs the 7.3.8 test image of `flows/k73` built from the recipe at
+`f38284a` (patches up to `0108`): the image below plus the microphone fix
+(`0108`, the main mic had recorded zeros since `0098`) and the kernel side of
+call audio (`0106`-`0107`, inactive without q6voiced). Confirmed on the device:
+the mic records through PulseAudio, the codec clocks are off when idle, deep
+sleep as below. Way back: the 15 Dec image (next section).
+
+## Before that: the 7.3 test image with deep sleep (2026-12-15)
+
+The phone ran the 7.3.8 test image of `flows/k73` built from the recipe at
 `66297c8` (release `7.3.8-sm8150-guacamole-rc5`, patches up to `0105`). Confirmed
 on the device: deep sleep with the ADSP on (AOSS, CX and DDR counters in
 `/sys/kernel/debug/qcom_stats`), the speakers, and 3 of 3 screen-on runs without
