@@ -119,12 +119,11 @@ These are expected to be close to 0.7.2, but they are not identical:
 4. **CPU-debayer fallback has no lens shading.** Upstream 0.8 applies LSC on the
    GPU only. This only matters if EGL fails on the phone. Porting a CPU path
    would mean a larger patch to `debayer_cpu.cpp`; not done.
-5. **Same soname as the system libcamera.** The private library is now
-   `libcamera.so.0.8`, like Nura's system libcamera. The apk therefore also
-   provides `so:libcamera.so.0.8`. That is harmless while the system libcamera
-   is installed: apk keeps the installed provider, and nothing in `/usr` is
-   touched. However, `/opt/nura-rear-camera/bin/cam` run *without* `cam-rear`
-   now loads the system library silently, instead of failing as the 0.7
-   soname did. Always use `cam-rear`, or set `LD_LIBRARY_PATH`.
+5. **Same soname as the system libcamera** (resolved). The private library
+   is `libcamera.so.0.8`, like Nura's system libcamera. The recipe sets
+   `sonameprefix="libcamera-rear:"`, so the apk provides
+   `so:libcamera-rear:libcamera.so.0.8` and can never satisfy PipeWire's
+   `so:libcamera.so.0.8`. Run `/opt/nura-rear-camera/bin/cam` through
+   `cam-rear`: without its `LD_LIBRARY_PATH` it loads the system library.
 6. **0008's author.** The 0.7.2 file had no header. It now carries the default
    `From: andrei-iuliu`; correct it if it came from elsewhere.

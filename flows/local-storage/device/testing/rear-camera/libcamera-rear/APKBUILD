@@ -15,6 +15,10 @@ makedepends="coreutils meson ninja py3-jinja2 py3-yaml py3-ply gnutls-dev libeve
 options="!strip !check !fhs"
 # Let abuild trace our private 0.8 libraries without a global loader change.
 ldpath="/opt/nura-rear-camera/lib"
+# Our libraries have the system libcamera's sonames (libcamera.so.0.8): provide
+# them as so:libcamera-rear:<soname>, so that this copy in /opt never counts
+# as the system library PipeWire and the camera apps depend on.
+sonameprefix="libcamera-rear:"
 source="https://gitlab.freedesktop.org/camera/libcamera/-/archive/v$pkgver/libcamera-v$pkgver.tar.gz
 	0002-libcamera-simple-Skip-hwISP-formats-if-swISP-is-acti.patch
 	0003-libcamera-add-Samsung-S5K3M5-sensor-data.patch

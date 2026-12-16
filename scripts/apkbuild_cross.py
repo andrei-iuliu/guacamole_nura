@@ -29,7 +29,7 @@ FIELDS = (
     "pkgname", "pkgver", "pkgrel", "pkgdesc", "url", "arch", "license",
     "depends", "makedepends", "makedepends_build", "makedepends_host",
     "provides", "replaces", "provider_priority", "replaces_priority", "install_if",
-    "options", "ldpath", "maintainer", "source", "sha512sums", "subpackages",
+    "options", "ldpath", "sonameprefix", "maintainer", "source", "sha512sums", "subpackages",
     "install", "triggers", "builddir", "pkgusers", "pkggroups", "patch_args",
 )
 LIST_FIELDS = ("arch", "depends", "makedepends", "makedepends_build", "makedepends_host",

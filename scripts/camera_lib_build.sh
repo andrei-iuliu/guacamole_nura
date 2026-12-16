@@ -218,7 +218,9 @@ fi
 export SOURCE_DATE_EPOCH="${epoch:-$(stat -c %Y "$APKBUILD")}"
 [[ -z "$(git -C "$RECIPE" status --porcelain -- . 2>/dev/null)" ]] || echo "WARNING: $RECIPE has uncommitted changes"
 
-# so: provides from the library dirs abuild scans (/lib, /usr/lib, ldpath).
+# so: provides from the library dirs abuild scans (/lib, /usr/lib, ldpath),
+# named so:<sonameprefix><soname> when the recipe sets sonameprefix, as abuild
+# does: a private copy of a library then cannot satisfy depends on the system's.
 scan=("$pkgdir/lib" "$pkgdir/usr/lib")
 IFS=: read -ra ldp <<< "$R_ldpath"
 for d in "${ldp[@]}"; do [[ -z "$d" ]] || scan+=("$pkgdir$d"); done
@@ -232,7 +234,7 @@ provides_so="$(
         case "$soname" in *.so|*.so.[0-9]*|*.c32) ;; *) continue ;; esac
         case "$file" in *.so.[0-9]*) sover="${file##*.so.}" ;; esac
         apk version --check --quiet "$sover" || die "$file: library version $sover is invalid"
-        echo "$soname $sover"
+        echo "$R_sonameprefix$soname $sover"
     done | awk '{ if (so[$1] == 0) so[$1] = $2 } END { for (i in so) print "so:" i "=" so[i] }' | sort -u
 )"
 dupes="$(cut -d= -f1 <<< "$provides_so" | uniq -d)"
@@ -242,7 +244,11 @@ provides_cmd="$(for i in bin/* sbin/* usr/bin/* usr/sbin/*; do
     case "$i" in *[!]a-zA-Z0-9._+,:/[-]*) continue ;; esac
     echo "cmd:${i##*/}=$R_pkgver-r$R_pkgrel"
 done)"
-own="$(sed 's/^so://; s/=.*//' <<< "$provides_so")"
+# The package's own libraries are not depends, with or without the prefix.
+own="$(while IFS= read -r p; do
+    [[ -n "$p" ]] || continue
+    p="${p#so:}"; p="${p%%=*}"; echo "${p#"$R_sonameprefix"}"
+done <<< "$provides_so")"
 needs="$(scanelf --nobanner --recursive --needed --etype ET_DYN,ET_EXEC . | awk -F '[ ]' '{print $2}' |
     tr ',' '\n' | grep -v '^$' | sort -u | grep -vxF -f <(echo "$own"; echo) || true)"
 autodeps=()

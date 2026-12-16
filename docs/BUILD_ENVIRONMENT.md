@@ -309,7 +309,8 @@ the step is `./nura camera-lib`; outside it, `./nura camera-lib` refuses to run.
 - Every source is checked against sha512sums; patches apply in source= order
   with `patch -p1 -N`, and any reject stops the build.
 - `.PKGINFO` follows abuild: the recipe's depends and provides, `so:`
-  provides for the libraries in `/lib`, `/usr/lib` and `ldpath`, `cmd:`
+  provides for the libraries in `/lib`, `/usr/lib` and `ldpath` (named
+  `so:<sonameprefix><soname>` when the recipe sets `sonameprefix`), `cmd:`
   provides, and `so:` depends traced against the sysroot. The v2 apk is
   packed with `abuild-tar` and is **not signed**.
 - The apk is then installed with its depends into a fresh aarch64 root from
@@ -319,9 +320,11 @@ the step is `./nura camera-lib`; outside it, `./nura camera-lib` refuses to run.
 The recipe is libcamera 0.8.0 with our patches; its `PORT-0.8.md` records what
 each 0.7.2 patch became. Its tuning files install to
 `/opt/nura-rear-camera/share/libcamera/ipa/softisp`. The private library has
-the same soname as the system one (`libcamera.so.0.8`), so run
-`/opt/nura-rear-camera/bin/cam` through `cam-rear`. Without its
-`LD_LIBRARY_PATH`, `cam` silently loads the system library.
+the same soname as the system one (`libcamera.so.0.8`), so the recipe sets
+`sonameprefix="libcamera-rear:"`: the apk provides
+`so:libcamera-rear:libcamera.so.0.8`, never the system's
+`so:libcamera.so.0.8`. Run `/opt/nura-rear-camera/bin/cam` through
+`cam-rear`; without its `LD_LIBRARY_PATH`, `cam` loads the system library.
 
 Output: `flows/rc4/local-storage/build/camera-lib/<pkgname>-<pkgver>-r<pkgrel>.apk`
 plus its `.PKGINFO` and NEEDED report. Like every ignored build directory, it

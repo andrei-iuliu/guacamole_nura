@@ -74,6 +74,7 @@ class ApkbuildParseTest(unittest.TestCase):
         self.assertEqual(info["makedepends"], ["meson", "ninja", "foo-dev", "linux-headers"])
         self.assertEqual(info["options"], ["!strip", "!check"])
         self.assertEqual(info["ldpath"], "/opt/demo/lib")
+        self.assertEqual(info["sonameprefix"], "")
         self.assertEqual(info["builddir"], "/W/src/demo-v1.2.3")
         self.assertEqual(info["maintainer"], "Someone <someone@example.invalid>")
         self.assertEqual(info["source"][0], "https://example.invalid/dl/demo-v1.2.3.tar.gz")
@@ -129,11 +130,25 @@ class ApkbuildParseTest(unittest.TestCase):
                                check=True, capture_output=True, text=True).stdout.strip()
         self.assertEqual(shown, "1.2.3-r4|0001-first.patch|5|/W/src/demo-v1.2.3|Demo library")
 
+    def test_sonameprefix_reaches_the_build(self):
+        """camera_lib_build.sh names so: provides from R_sonameprefix, as abuild does."""
+        text = FIXTURE.replace('ldpath="/opt/demo/lib"\n',
+                               'ldpath="/opt/demo/lib"\nsonameprefix="$pkgname:"\n')
+        apkbuild = self.write(text + sums_block(self.files))
+        self.assertEqual(ac.read_apkbuild(apkbuild)["sonameprefix"], "demo-lib:")
+        out = subprocess.run([sys.executable, str(REPO / "scripts/apkbuild_cross.py"), "info",
+                              str(apkbuild)], check=True, capture_output=True, text=True).stdout
+        shown = subprocess.run(["bash", "-c", out + 'echo "so:${R_sonameprefix}libdemo.so.1"'],
+                               check=True, capture_output=True, text=True).stdout.strip()
+        self.assertEqual(shown, "so:demo-lib:libdemo.so.1")
+
     def test_real_recipe(self):
         """The libcamera-rear recipe parses and its checksums match its local files."""
         info = ac.read_apkbuild(RECIPE / "APKBUILD")
         self.assertEqual(info["pkgname"], "libcamera-rear")
         self.assertEqual(info["ldpath"], "/opt/nura-rear-camera/lib")
+        # Same sonames as the system libcamera 0.8: provided under a prefix.
+        self.assertEqual(info["sonameprefix"], "libcamera-rear:")
         self.assertIn("!strip", info["options"])
         self.assertTrue(ac.is_remote(info["source"][0]))
         self.assertTrue(ac.patches(info))
