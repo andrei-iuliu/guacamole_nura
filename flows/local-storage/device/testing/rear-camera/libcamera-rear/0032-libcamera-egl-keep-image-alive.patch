@@ -1,0 +1,95 @@
+From: andrei-iuliu <9379572+andrei-iuliu@users.noreply.github.com>
+Subject: [PATCH] libcamera: egl: keep the DMA-BUF EGLImage alive with its texture
+
+The GPU debayer imports each output buffer into an EGLImage and then
+destroyed that image straight away, leaving the texture pointing at
+driver state that is no longer owned by anyone. Frames rendered through
+such a texture came back near-black roughly every fourth buffer.
+Hand the image to the eGLImage that owns the texture, release it there,
+and give the per-fd caches spare slots so a recycled buffer does not
+evict an image that is still queued.
+
+Ported to libcamera 0.8.0 from the 0.7.2 recipe's
+0031-libcamera-egl-keep-image-alive.patch, whose fix this is: 0.8 calls
+eglDestroyImageKHR through eGL's function table, so the eGLImage keeps that
+function with the display and the image, and a second import into the same
+eGLImage releases the image it replaces.
+---
+diff --git a/include/libcamera/internal/egl.h b/include/libcamera/internal/egl.h
+index d6fb6fe..d0d2f24 100644
+--- a/include/libcamera/internal/egl.h
++++ b/include/libcamera/internal/egl.h
+@@ -75,12 +75,15 @@ public:
+ 	 * \brief Destroy the eGLImage
+ 	 *
+ 	 * Cleans up OpenGL resources by deleting the framebuffer object and
+-	 * texture.
++	 * texture, and releases the DMA-BUF import bound to them.
+ 	 */
+ 	~eGLImage()
+ 	{
+ 		glDeleteFramebuffers(1, &fbo_);
+ 		glDeleteTextures(1, &texture_);
++
++		if (image_ != EGL_NO_IMAGE_KHR && destroyImage_)
++			destroyImage_(display_, image_);
+ 	}
+ 
+ 	GLint format_; /**< Image GL format */
+@@ -93,6 +96,9 @@ public:
+ 	GLenum texture_unit_; /**< Texture unit associated with this image eg (GL_TEXTURE0) */
+ 	GLuint texture_; /**< OpenGL texture object ID */
+ 	GLuint fbo_; /**< OpenGL frame buffer object ID */
++	EGLDisplay display_ = EGL_NO_DISPLAY; /**< Display image_ was created on */
++	EGLImageKHR image_ = EGL_NO_IMAGE_KHR; /**< DMA-BUF import backing texture_ */
++	PFNEGLDESTROYIMAGEKHRPROC destroyImage_ = nullptr; /**< Releases image_ */
+ 	bool dmabuf_import_failed_ = false; /**< Previous image import failed */
+ 
+ private:
+diff --git a/src/libcamera/egl.cpp b/src/libcamera/egl.cpp
+index ff9e54a..ff90b42 100644
+--- a/src/libcamera/egl.cpp
++++ b/src/libcamera/egl.cpp
+@@ -222,7 +222,18 @@ int eGL::createDMABufTexture2D(eGLImage &eglImage, int fd, bool output)
+ 
+ 	// Generate texture with filter semantics
+ 	vtable_.glEGLImageTargetTexture2DOES(GL_TEXTURE_2D, image);
+-	vtable_.eglDestroyImageKHR(display_, image);
++
++	/*
++	 * The texture keeps reading through this image, so hand it over to the
++	 * eGLImage instead of releasing it here: destroying it while the
++	 * buffer is still queued leaves the texture importing freed driver
++	 * state, which shows up as black frames.
++	 */
++	if (eglImage.image_ != EGL_NO_IMAGE_KHR && eglImage.destroyImage_)
++		eglImage.destroyImage_(eglImage.display_, eglImage.image_);
++	eglImage.display_ = display_;
++	eglImage.image_ = image;
++	eglImage.destroyImage_ = vtable_.eglDestroyImageKHR;
+ 
+ 	// Nearest filtering
+ 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+diff --git a/src/libcamera/software_isp/debayer_egl.cpp b/src/libcamera/software_isp/debayer_egl.cpp
+index 3f4c8be..3dcb1d5 100644
+--- a/src/libcamera/software_isp/debayer_egl.cpp
++++ b/src/libcamera/software_isp/debayer_egl.cpp
+@@ -360,8 +360,16 @@ int DebayerEGL::configure(const StreamConfiguration &inputCfg,
+ 				    (inputCfg.size.height - visible.height) / 2,
+ 				    visible.width, visible.height));
+ 
+-	inputBufferCount_ = inputCfg.bufferCount;
+-	outputBufferCount_ = outputCfg.bufferCount;
++	/*
++	 * The pipeline hands us more buffers than the stream configuration
++	 * advertises, and dropping a cache entry tears down the EGLImage its
++	 * texture imports. Keep spare slots so a recycled buffer never evicts
++	 * an image that is still queued.
++	 */
++	constexpr unsigned int cacheHeadroom = 4;
++
++	inputBufferCount_ = inputCfg.bufferCount + cacheHeadroom;
++	outputBufferCount_ = outputCfg.bufferCount + cacheHeadroom;
+ 
+ 	return 0;
+ }
