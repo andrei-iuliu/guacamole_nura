@@ -138,6 +138,14 @@ lines (processor and memory speed) to the kernel log, and a slow start is saved 
   records, the extclk and MCLK are off when idle, and the share of suspended time spent in deep
   sleep was 67-72% (74% without the fix, 64% with mainline's always-on clock; all short
   suspends, so these do not separate the two designs).
+- `0110`: the cameras. The camera clock controller votes low_svs on MMCX and the camera makes no
+  other MMCX vote, while the IFE runs at up to 950 MHz and the CSID at 600 MHz. With the screen on
+  the display holds MMCX up; turning it off during a stream froze the camera at once and reset the
+  phone a few seconds later (empty pstore), and a stream started with the screen off failed with a
+  CSID reset timeout. `0110` makes camcc vote turbo; genpd drops the vote when camcc runtime-suspends,
+  so it is held only while camera clocks are prepared. RAM test 16 Dec: screen off mid-stream 3 of 3
+  and a start with the screen off 1 of 1 ran 900 frames at 30 fps; idle, camcc is suspended with a
+  0 vote. Holding DDR at its top step while streaming did not help (tested, not kept).
 - `optional/iccstep`: debug only. With `icc_step_ms=N` on the command line `sync_state` drops the
   boot votes one node at a time and logs each (`icc-step: dropped ...`); after a hang the last
   line names the node. Never for a normal build.

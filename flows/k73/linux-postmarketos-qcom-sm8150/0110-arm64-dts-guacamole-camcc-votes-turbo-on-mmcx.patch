@@ -1,0 +1,37 @@
+Subject: [PATCH] arm64: dts: qcom: guacamole: camcc votes turbo on MMCX
+
+The camera clock controller votes low_svs on MMCX and the camera makes no
+other MMCX vote, while the IFE runs at up to 950 MHz and the CSID at
+600 MHz. With the screen on, the DPU's OPP votes keep MMCX at svs..nom and
+the camera works. Turning the screen off while a stream runs drops MMCX:
+the camera stops delivering frames at once and the SoC resets within
+seconds, silently (empty pstore). Starting a stream with the screen off
+fails with a CSID reset timeout. Holding DDR at its top step did not help.
+
+Vote turbo while camcc is runtime active. The clock framework resumes
+camcc while camera clocks are prepared and genpd drops the vote when it
+suspends, so idle and deep sleep are unchanged.
+
+Nura-Category: local-workaround
+Nura-Origin: nura local (7.3), measured on the phone, Dec 2026.
+Upstream-Status: not for mainline as is; camss should vote MMCX per clock
+ rate (OPP tables) instead of a fixed turbo.
+---
+--- a/arch/arm64/boot/dts/qcom/sm8150-oneplus-guacamole-rear.dtsi
++++ b/arch/arm64/boot/dts/qcom/sm8150-oneplus-guacamole-rear.dtsi
+@@ -565,3 +565,15 @@
+ 		};
+ 	};
+ };
++
++/*
++ * The camera clock controller's MMCX vote (low_svs) is the only MMCX vote
++ * the camera makes, but the IFE runs at up to 950 MHz and the CSID at
++ * 600 MHz, which need turbo. With the display on, the DPU holds MMCX up;
++ * with it off, MMCX drops while the camera streams, the camera stops
++ * delivering frames and the SoC resets. Vote turbo while camcc is runtime
++ * active, i.e. only while camera clocks are prepared.
++ */
++&camcc {
++	required-opps = <&rpmhpd_opp_turbo>;
++};

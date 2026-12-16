@@ -5,8 +5,8 @@
 # unused SoundWire master off, UFS and DSI PHY clock leaks, the PMIC wake
 # through the PDC, SLIMbus runtime PM and channel removal, DDR held at its top
 # step during scanout, for deep sleep), 0106-0107 (q6voice call audio from
-# sdm845-mainline and its DT nodes), 0108 (wcd934x MCLK for capture); 0090
-# moved to optional/slpirails. See flows/k73/README.md.
+# sdm845-mainline and its DT nodes), 0108 (wcd934x MCLK for capture), 0110
+# (camcc MMCX turbo vote for the camera); 0090 moved to optional/slpirails. See flows/k73/README.md.
 # Co-Maintainer: Viola Guerrera <guerrera.nicola@gmail.com>
 maintainer="Pan Ortiz <panjeoc@proton.me>"
 _flavor="postmarketos-qcom-sm8150"
@@ -139,6 +139,7 @@ source="
 	0106-asoc-qdsp6-q6voice-call-audio-from-sdm845-mainline.patch
 	0107-arm64-dts-guacamole-q6voice-services-and-the-voice-link.patch
 	0108-asoc-wcd934x-mclk-for-capture-and-resync-on-enable.patch
+	0110-arm64-dts-guacamole-camcc-votes-turbo-on-mmcx.patch
 "
 builddir="$srcdir/linux-$pkgver"
 
@@ -297,4 +298,5 @@ fdaa15d2f9bd799dbc3ec76d25c6d0834374684938a07dfeb3ada05967d8cedacd7806887346279b
 ca2cd0728bba7e3030eca163c7899dbbf8c0e36a69e66475cb474b819c23cb41e2e3417c76d7054a004e95ea6ae11ce5456b2353ba847c4f0054836f4ac2132f  0106-asoc-qdsp6-q6voice-call-audio-from-sdm845-mainline.patch
 041cb56831abae78abf96ca3a55dad273fea96c54daf439ac950a7d7b5229798da47babd5b3cb6a95836b7179d79e0c2d6a554dc41c60603aa10a65fc4ac629c  0107-arm64-dts-guacamole-q6voice-services-and-the-voice-link.patch
 68a0ac2532a11fed30933974dec4e19187eef6847e4a7a49306a138feeb83c8b809abe9d4998e56fc08fd28ef38a148e3184c9a0bc5b7f5bcc78ce979d699103  0108-asoc-wcd934x-mclk-for-capture-and-resync-on-enable.patch
+793227f4e6a334756dc6238afcfe02d9b7a6ada06ae87d81b4ca1a15121cdcf83edb3980d6713210daaafc4afe90d5c0044cc900c2b245e4d73bb7285b9979d6  0110-arm64-dts-guacamole-camcc-votes-turbo-on-mmcx.patch
 "
