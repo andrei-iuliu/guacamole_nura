@@ -213,6 +213,26 @@ Open items:
 - On one v3 boot, `iio-sensor-proxy` exited "No sensors" twice while SLPI and
   `hexagonrpcd` were up. It worked on the next two boots.
 
+## NFC reads tags on the 7.3 kernel (2026-12-16)
+
+On the 7.3.8 test image in use on the phone, `nfc0` (pn553) registers with no
+GPIO47 interrupts and lists Felica, MIFARE, Jewel, ISO-DEP, NFC-DEP and, new in
+7.3, ISO-15693. With rfkill unblocked:
+
+- `nfctool -d nfc0 -p Initiator` found a target (`tag0`). The kernel logged no
+  `PLL didn't lock` or `RF transmitter couldn't start`, so unlike the OnePlus
+  7T Pro this board needs no reference-clock, firmware-download or NXP config
+  patch.
+- `neard` 0.20 (`neard-systemd`, not enabled) with `StartPollLoop Initiator`
+  over D-Bus exported the tag as `Type 2`, protocol `MIFARE`, writable. It had
+  no NDEF records (blank or not NDEF-formatted), so reading and writing NDEF
+  records is still untested.
+
+NFC stays rfkill-blocked by default, so the controller is unpowered. The cost
+of polling was not measurable against the phone's other load in this test.
+No Plasma Mobile NFC UI exists yet. Test scripts: `nfc_tag_test.sh` (part B
+there forgets `StartPollLoop`) and `nfc_ndef.sh`, kept with the local reports.
+
 ## Build and checks
 
 The rootless kernel build passed in a separate directory, preserving the rc4j
