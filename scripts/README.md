@@ -10,7 +10,9 @@ current (rc4 local-userdata) flow uses it. Superseded generations are in
 | Script | Purpose |
 |---|---|
 | `check_prereqs.sh` | Host packages per stage, with the install command for pacman/apt/dnf (`./nura prereqs`) |
-| `nura_container.sh` | Run the rootless `./nura` steps in a Podman container (`container/Containerfile`), with images and build output on one ext4 disk image in `.work/` |
+| `nura_container.sh` | Run the rootless `./nura` steps in a Podman container (`container/Containerfile`; `camera-lib` in `container/Containerfile.alpine`), with images and build output on one ext4 disk image in `.work/` |
+| `camera_lib_build.sh` | Cross-build the `libcamera-rear` recipe (or `--recipe DIR`) into an unsigned aarch64 apk without pmbootstrap, then install-test it in a fresh aarch64 root (`./nura camera-lib`, Alpine container only) |
+| `apkbuild_cross.py` | APKBUILD metadata (by sourcing it), sha512 source checks and the ELF NEEDED check for `camera_lib_build.sh` |
 | `fetch_inputs.sh` | Fetch and verify platform-tools, mkbootimg, avbtool, DTB tools, stock dtbo/boot (`./nura fetch`) |
 | `build_host_tools.sh` | System `dtc` tools plus `ufdt_overlay_test_app` from AOSP libufdt, recorded in `local/TOOLS.json` |
 | `bootstrap_baseline.sh` | Pinned pmaports/pmbootstrap baseline from public sources (`./nura baseline`) |

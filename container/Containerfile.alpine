@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# Alpine edge (x86_64) tools for `./nura camera-lib`: cross-builds an aarch64
+# userspace recipe (libcamera-rear) against an aarch64 Alpine sysroot that apk
+# fills without qemu. Used by scripts/nura_container.sh (image nura-builder-alpine).
+FROM docker.io/library/alpine:edge
+# Toolchain: clang/lld target aarch64-alpine-linux-musl and take the GCC runtime
+# (crt files, libgcc, libstdc++ headers) from the sysroot.
+# Build side of the recipe's makedepends: meson, ninja, python modules, openssl
+# (IPA module signing). abuild gives abuild-tar, scanelf and default.conf (the
+# CFLAGS abuild uses); abuild-meson is the recipe's meson wrapper.
+RUN apk add --no-cache \
+        bash coreutils findutils grep sed gawk tar gzip xz zstd patch file \
+        curl ca-certificates git python3 \
+        clang23 lld23 llvm23 \
+        meson abuild-meson samurai pkgconf py3-jinja2 py3-yaml py3-ply openssl \
+        abuild pax-utils alpine-keys
+# llvm-strip, llvm-readelf and llvm-objcopy for the meson cross file.
+ENV LANG=C.UTF-8 NURA_CONTAINER=alpine \
+    PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/lib/llvm23/bin

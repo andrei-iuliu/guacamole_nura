@@ -273,13 +273,57 @@ check.
 ## Build container
 
 `scripts/nura_container.sh` runs the rootless `./nura` steps (`prereqs`,
-`fetch`, `firmware`, `baseline`, `kernel`, `kernel73`, `check`, `env`) inside a
+`fetch`, `firmware`, `baseline`, `kernel`, `kernel73`, `check`, `env`, and
+`camera-lib` in an Alpine image, below) inside a
 rootless Podman container built from `container/Containerfile`, with the
 ignored build directories on one ext4 disk image under `.work/` (Podman cannot
 store them on a virtiofs share). `./nura build`, `install`, `shutdown`,
 `clean`, `debug-image`, `preflight` and `signing-key` are refused there: they
 need real root or the phone. `scripts/nura_container.sh` without arguments
 prints its usage.
+
+### Cross-building the rear-camera libcamera (`camera-lib`)
+
+There is no qemu binfmt and no pmbootstrap state on the build host, so
+pmbootstrap cannot build aarch64 userspace packages there. To test libcamera
+patches on the phone, `scripts/nura_container.sh camera-lib [--recipe DIR]`
+cross-builds the `libcamera-rear` recipe
+(`flows/local-storage/device/testing/rear-camera/libcamera-rear`, or the recipe
+in `DIR`, for example in another worktree) in a second, Alpine edge image
+(`container/Containerfile.alpine`, `localhost/nura-builder-alpine`;
+`scripts/nura_container.sh image alpine` rebuilds it). Inside that container
+the step is `./nura camera-lib`; outside it, `./nura camera-lib` refuses to run.
+`scripts/camera_lib_build.sh` does the work:
+
+- The APKBUILD is sourced, not copied: pkgver, pkgrel, source, sha512sums,
+  depends and ldpath come from it (`scripts/apkbuild_cross.py`), and its own
+  `build()` and `package()` run. Only the toolchain differs from abuild:
+  `abuild-meson` gets an extra cross file for clang/lld
+  (`--target=aarch64-alpine-linux-musl`) with abuild's default CFLAGS and
+  LDFLAGS. pmbootstrap builds the same recipe with GCC.
+- The aarch64 sysroot (`.work/camera-lib/sysroot-aarch64`, on the build disk)
+  holds the recipe's `-dev` makedepends and the GCC runtime from Alpine edge,
+  installed by `apk --arch aarch64 --no-scripts` with Alpine's signing keys
+  (no qemu). It is reused; delete it to start over.
+- Every source is checked against sha512sums; patches apply in source= order
+  with `patch -p1 -N`, and any reject stops the build.
+- `.PKGINFO` follows abuild: the recipe's depends and provides, `so:`
+  provides for the libraries in `/lib`, `/usr/lib` and `ldpath`, `cmd:`
+  provides, and `so:` depends traced against the sysroot. The v2 apk is
+  packed with `abuild-tar` and is **not signed**.
+- The apk is then installed with its depends into a fresh aarch64 root from
+  Alpine edge, and every ELF file's NEEDED libraries must resolve there (with
+  `ldpath` as `LD_LIBRARY_PATH`, as `cam-rear` sets it).
+
+Output: `flows/rc4/local-storage/build/camera-lib/<pkgname>-<pkgver>-r<pkgrel>.apk`
+plus its `.PKGINFO` and NEEDED report. Like every ignored build directory, it
+lives on the build disk; on the host that is
+`<main checkout>/.work/disk/tree/flows/rc4/local-storage/build/camera-lib/`,
+and the step prints that path. To test, copy it to the phone and run
+`sudo apk add --allow-untrusted <apk> && sync`. To roll back, install the
+previous `libcamera-rear` apk the same way. The depends resolve against Alpine
+edge as of the build; if the phone's rootfs is older and a soname has changed
+since, apk on the phone refuses the install instead of breaking the stack.
 
 ## Installing a fresh rootfs onto the phone
 

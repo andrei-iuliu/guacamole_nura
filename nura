@@ -13,6 +13,10 @@
 #                                        EXPERIMENTAL), also via NURA_KERNEL_OPTIONAL
 #   ./nura kernel73 [--optional venus]    build the 7.3 kernel (flows/k73, RAM-tested)
 #   ./nura check                         read-only recipe + rootfs preflight
+#   ./nura camera-lib [--recipe DIR]     cross-build the libcamera-rear apk (or the recipe
+#                                        in DIR) for testing on the phone; runs only in
+#                                        the Alpine container: scripts/nura_container.sh
+#                                        camera-lib [--recipe DIR]
 #   ./nura build [--pmaports-ref REF] [--fresh-baseline] [--authorized-key KEY]
 #                [--refresh-kernel]       build rootfs + boot image (pmbootstrap, sudo);
 #                                        asks once for the phone user's password, or
@@ -157,6 +161,11 @@ PY
 
     kernel) exec bash "$REPO/flows/rc4/scripts/rc4.sh" kernel "$@" ;;
     kernel73) exec bash "$REPO/flows/k73/build.sh" "$@" ;;
+    camera-lib)
+        [[ "${NURA_CONTAINER:-}" == alpine ]] ||
+            die "camera-lib runs in the Alpine build container: scripts/nura_container.sh camera-lib [--recipe DIR]"
+        exec bash "$REPO/scripts/camera_lib_build.sh" "$@"
+        ;;
 
     check)
         bash "$REPO/flows/rc4/scripts/rc4.sh" check

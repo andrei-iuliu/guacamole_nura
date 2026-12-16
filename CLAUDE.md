@@ -29,6 +29,7 @@ Every step goes through `./nura` (Bash; works from fish). It loads
 ./nura signing-key [status|adopt WORK|seed WORK]
 ./nura kernel [--optional SET] | kernel73 [--optional venus] | check | build [--fresh-baseline] | debug-image
 ./nura preflight | install [--dry-run] | shutdown | clean [--apply] [--rootfs] | env
+./nura camera-lib [--recipe DIR]   (Alpine container only: scripts/nura_container.sh camera-lib)
 ```
 
 Where things live:
@@ -53,7 +54,11 @@ Where things live:
   `scripts/nura_container.sh` runs the rootless `./nura` steps (including
   `kernel73`) in a rootless Podman container (`container/Containerfile`), with
   the ignored build dirs on one ext4 disk image; `build`, `install` and the
-  other privileged steps are refused there.
+  other privileged steps are refused there. `scripts/nura_container.sh
+  camera-lib` cross-builds the `libcamera-rear` apk (unsigned, for
+  `apk add --allow-untrusted` on the phone) in a second, Alpine edge image
+  (`container/Containerfile.alpine`) without pmbootstrap or qemu; see
+  BUILD_ENVIRONMENT.md, "Cross-building the rear-camera libcamera".
 - `flows/k73/`: the 7.3 kernel candidate (`./nura kernel73`, release
   `7.3.8-sm8150-guacamole-rc5`). Not installed: its test image boots from RAM
   or, for restart tests, from `boot_b` and leaves the rootfs unchanged;
