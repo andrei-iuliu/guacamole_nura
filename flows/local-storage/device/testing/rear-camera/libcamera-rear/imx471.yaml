@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: CC0-1.0
+# Sony IMX471 (OnePlus 7 Pro front camera) for libcamera's software ISP.
+# libcamera 0.8 has a sensor helper for the IMX471, so without a tuning file of
+# its own the front camera would expose with libipa's mean-luminance defaults
+# (target 0.16 and a lower bound on the top 2 %), about a stop darker than
+# 0.7.2 did. This is upstream's uncalibrated.yaml with the 0.7.2 exposure and
+# the highlight headroom and kept state that 0.7.2 applied to every camera.
+%YAML 1.1
+---
+version: 1
+algorithms:
+  - BlackLevel:
+  - Awb:
+  - Adjust:
+  # 0.40 is where the 0.7.2 loop's default target (MSV 2.5 of 5 bins) put
+  # typical scenes. The empty lower bound keeps libipa from adding its default
+  # constraint (top 2 % at least half scale), which 0.7.2 did not have.
+  - Agc:
+      relativeLuminanceTarget: 0.40
+      AeConstraintMode:
+        Normal:
+          lower:
+            qLo: 0.98
+            qHi: 1.0
+            yTarget: 0.0
+  # Highlight headroom and digital gain (patch 0018), then keeping exposure and
+  # white balance across configurations (patch 0015): after Agc and Awb.
+  - Headroom:
+  - KeepState:
+...

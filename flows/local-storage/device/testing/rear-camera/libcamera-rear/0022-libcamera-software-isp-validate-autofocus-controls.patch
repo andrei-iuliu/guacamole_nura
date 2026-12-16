@@ -1,4 +1,5 @@
-libcamera: software_isp: validate autofocus controls from applications
+From: andrei-iuliu <9379572+andrei-iuliu@users.noreply.github.com>
+Subject: [PATCH] libcamera: software_isp: validate autofocus controls from applications
 
 The autofocus algorithm reads the AF controls of a request with the typed
 ControlList::get(), which asserts that the value has the type the control
@@ -9,20 +10,21 @@ that request. Check the type and the array flag of the raw value before the
 typed get, accept a scalar rectangle as a list of one window, and ignore a
 malformed value with a warning so that autofocus keeps its previous state.
 
+Ported to libcamera 0.8.0 (src/ipa/softisp).
 ---
-diff --git a/src/ipa/simple/algorithms/af.cpp b/src/ipa/simple/algorithms/af.cpp
-index 8d64c4c..0cc06d7 100644
---- a/src/ipa/simple/algorithms/af.cpp
-+++ b/src/ipa/simple/algorithms/af.cpp
+diff --git a/src/ipa/softisp/algorithms/af.cpp b/src/ipa/softisp/algorithms/af.cpp
+index bcd31b4..553d033 100644
+--- a/src/ipa/softisp/algorithms/af.cpp
++++ b/src/ipa/softisp/algorithms/af.cpp
 @@ -8,6 +8,7 @@
  #include <algorithm>
  #include <cmath>
  #include <iterator>
 +#include <optional>
+ #include <span>
  #include <stdint.h>
  
- #include <linux/v4l2-controls.h>
-@@ -49,6 +50,55 @@ static constexpr unsigned int kRescanSamples = 15;
+@@ -56,6 +57,55 @@ static constexpr unsigned int kRescanSamples = 15;
  static constexpr unsigned int kLensStepSettleSamples = 4;
  static constexpr unsigned int kLensJumpSettleSamples = 6;
  
@@ -55,7 +57,7 @@ index 8d64c4c..0cc06d7 100644
 + * which libcamera-rs does for AfWindows: accept it as a list of one window,
 + * stored in @scalar.
 + */
-+static std::optional<Span<const Rectangle>>
++static std::optional<std::span<const Rectangle>>
 +requestWindows(const ControlList &requestControls, Rectangle &scalar)
 +{
 +	if (!requestControls.contains(controls::AfWindows.id()))
@@ -69,16 +71,16 @@ index 8d64c4c..0cc06d7 100644
 +	}
 +
 +	if (value.isArray())
-+		return value.get<Span<const Rectangle>>();
++		return value.get<std::span<const Rectangle>>();
 +
 +	scalar = value.get<Rectangle>();
-+	return Span<const Rectangle>(&scalar, 1);
++	return std::span<const Rectangle>(&scalar, 1);
 +}
 +
  int Af::init(IPAContext &context,
  	     [[maybe_unused]] const ValueNode &tuningData)
  {
-@@ -140,7 +190,8 @@ void Af::queueRequest([[maybe_unused]] typename Module::Context &context,
+@@ -164,7 +214,8 @@ void Af::queueRequest([[maybe_unused]] typename Module::Context &context,
  		return;
  
  	auto &af = context.activeState.af;
@@ -88,7 +90,7 @@ index 8d64c4c..0cc06d7 100644
  		if (*metering != af.metering) {
  			af.metering = *metering;
  			af.pendingScan = true;
-@@ -149,7 +200,9 @@ void Af::queueRequest([[maybe_unused]] typename Module::Context &context,
+@@ -173,7 +224,9 @@ void Af::queueRequest([[maybe_unused]] typename Module::Context &context,
  		}
  	}
  
@@ -98,8 +100,8 @@ index 8d64c4c..0cc06d7 100644
 +						 scalarWindow)) {
  		Rectangle crop = context.sensorInfo.analogCrop;
  		if (!crop.width || !crop.height)
- 			crop = Rectangle(context.sensorInfo.activeAreaSize);
-@@ -174,7 +227,8 @@ void Af::queueRequest([[maybe_unused]] typename Module::Context &context,
+ 			crop = Rectangle(context.sensorInfo.activeArea.size());
+@@ -198,7 +251,8 @@ void Af::queueRequest([[maybe_unused]] typename Module::Context &context,
  		}
  	}
  
@@ -109,7 +111,7 @@ index 8d64c4c..0cc06d7 100644
  		if (*mode != af.mode) {
  			af.mode = *mode;
  			if (af.mode == controls::AfModeContinuous &&
-@@ -204,7 +258,8 @@ void Af::queueRequest([[maybe_unused]] typename Module::Context &context,
+@@ -228,7 +282,8 @@ void Af::queueRequest([[maybe_unused]] typename Module::Context &context,
  	if (af.mode == controls::AfModeManual) {
  		af.pendingScan = false;
  		af.scanning = false;
@@ -119,7 +121,7 @@ index 8d64c4c..0cc06d7 100644
  			const float normalized = std::clamp(*position, 0.0f, 1.0f);
  			const int32_t range = context.configuration.focus.max -
  					      context.configuration.focus.min;
-@@ -217,7 +272,8 @@ void Af::queueRequest([[maybe_unused]] typename Module::Context &context,
+@@ -241,7 +296,8 @@ void Af::queueRequest([[maybe_unused]] typename Module::Context &context,
  	if (af.mode != controls::AfModeAuto)
  		return;
  

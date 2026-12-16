@@ -1,24 +1,20 @@
 From: andrei-iuliu <9379572+andrei-iuliu@users.noreply.github.com>
-Subject: libcamera: simple: name the guacamole cameras by their role
+Subject: [PATCH] libcamera: simple: name the guacamole cameras by their role
 
 The PipeWire camera portal lists all three rear cameras as "Internal
 back camera", so camera pickers cannot tell them apart. Set the model
 property to a readable role name for the OnePlus 7 Pro sensors (main,
 telephoto, ultra-wide, front); other sensors keep the sensor model.
 Camera IDs are unchanged.
-
 ---
- src/libcamera/pipeline/simple/simple.cpp | 15 ++++++++++++++++
- 1 file changed, 15 insertions(+)
-
 diff --git a/src/libcamera/pipeline/simple/simple.cpp b/src/libcamera/pipeline/simple/simple.cpp
+index 2b63e3f..aa85a07 100644
 --- a/src/libcamera/pipeline/simple/simple.cpp
 +++ b/src/libcamera/pipeline/simple/simple.cpp
-@@ -668,6 +668,21 @@
+@@ -669,6 +669,21 @@ int SimpleCameraData::init()
+ 
  	properties_ = sensor_->properties();
- 	properties_.set(properties::ScalerCropMaximum,
- 			Rectangle(sensor_->resolution()));
-+
+ 
 +	/* Readable role names for the OnePlus 7 Pro (guacamole) sensors. */
 +	static const std::pair<const char *, const char *> roleNames[] = {
 +		{ "imx586", "Main camera (IMX586)" },
@@ -33,6 +29,7 @@ diff --git a/src/libcamera/pipeline/simple/simple.cpp b/src/libcamera/pipeline/s
 +			break;
 +		}
 +	}
- 
++
  	/* Find the first subdev that can generate a frame start signal, if any. */
  	frameStartEmitter_ = nullptr;
+ 	for (const Entity &entity : entities_) {

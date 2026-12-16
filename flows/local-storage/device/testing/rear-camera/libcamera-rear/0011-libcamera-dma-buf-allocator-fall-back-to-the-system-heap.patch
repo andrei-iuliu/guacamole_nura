@@ -1,4 +1,5 @@
-libcamera: dma-buf allocator: fall back to the system heap
+From: andrei-iuliu <9379572+andrei-iuliu@users.noreply.github.com>
+Subject: [PATCH] libcamera: dma-buf allocator: fall back to the system heap
 
 The software ISP accepts the CMA, system and udmabuf providers, but the
 allocator uses only the first one it can open. On the OnePlus 7 Pro that is
@@ -7,12 +8,11 @@ full-resolution capture failed with "dma-heap allocation failure". When a
 CMA heap is chosen and the caller also accepts the system heap, keep the
 system heap open and retry allocations the CMA heap cannot satisfy. The
 GPU and display sit behind IOMMUs here, so non-contiguous buffers work.
-
 ---
-diff --git i/include/libcamera/internal/dma_buf_allocator.h w/include/libcamera/internal/dma_buf_allocator.h
+diff --git a/include/libcamera/internal/dma_buf_allocator.h b/include/libcamera/internal/dma_buf_allocator.h
 index 1360091..69971b4 100644
---- i/include/libcamera/internal/dma_buf_allocator.h
-+++ w/include/libcamera/internal/dma_buf_allocator.h
+--- a/include/libcamera/internal/dma_buf_allocator.h
++++ b/include/libcamera/internal/dma_buf_allocator.h
 @@ -44,9 +44,10 @@ private:
  	std::unique_ptr<FrameBuffer> createBuffer(
  		std::string name, const std::vector<unsigned int> &planeSizes);
@@ -25,10 +25,10 @@ index 1360091..69971b4 100644
  	DmaBufAllocatorFlag type_;
  };
  
-diff --git i/src/libcamera/dma_buf_allocator.cpp w/src/libcamera/dma_buf_allocator.cpp
-index d8c62dd..a9c7681 100644
---- i/src/libcamera/dma_buf_allocator.cpp
-+++ w/src/libcamera/dma_buf_allocator.cpp
+diff --git a/src/libcamera/dma_buf_allocator.cpp b/src/libcamera/dma_buf_allocator.cpp
+index c673d23..a328466 100644
+--- a/src/libcamera/dma_buf_allocator.cpp
++++ b/src/libcamera/dma_buf_allocator.cpp
 @@ -115,8 +115,22 @@ DmaBufAllocator::DmaBufAllocator(DmaBufAllocatorFlags type)
  		break;
  	}

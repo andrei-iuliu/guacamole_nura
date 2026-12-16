@@ -1,8 +1,15 @@
+From: andrei-iuliu <9379572+andrei-iuliu@users.noreply.github.com>
+Subject: [PATCH] libcamera: software_isp: responsive 3A and autofocus windows
+
+Ported to libcamera 0.8.0: the simple pipeline already reports
+ScalerCropMaximum as the sensor's analogue crop, and the AGC hunk is gone with
+the libipa AGC, so only the statistics and autofocus windows remain.
+---
 diff --git a/include/libcamera/internal/software_isp/swisp_stats.h b/include/libcamera/internal/software_isp/swisp_stats.h
-index b0b937720b5c79682019b891d3eabca588b68fc9..e0213ed3ed1800a0817e0b65521096fd23e8449d 100644
+index f947546..0334cf5 100644
 --- a/include/libcamera/internal/software_isp/swisp_stats.h
 +++ b/include/libcamera/internal/software_isp/swisp_stats.h
-@@ -43,10 +43,25 @@ struct SwIspStats {
+@@ -56,10 +56,25 @@ struct SwIspStats {
  	 * \brief A histogram of luminance values of all the sampled pixels
  	 */
  	Histogram yHistogram;
@@ -29,10 +36,10 @@ index b0b937720b5c79682019b891d3eabca588b68fc9..e0213ed3ed1800a0817e0b65521096fd
  
  } /* namespace libcamera */
 diff --git a/include/libcamera/internal/software_isp/swstats_cpu.h b/include/libcamera/internal/software_isp/swstats_cpu.h
-index 5518709218620830a0e39b8806ace177829f3015..1f07f316ab3484b84b895529bfd7fdb31ea139a7 100644
+index 5518709..3f161e0 100644
 --- a/include/libcamera/internal/software_isp/swstats_cpu.h
 +++ b/include/libcamera/internal/software_isp/swstats_cpu.h
-@@ -39,12 +39,10 @@ public:
+@@ -39,12 +39,11 @@ public:
  	~SwStatsCpu() = default;
  
  	/*
@@ -40,15 +47,16 @@ index 5518709218620830a0e39b8806ace177829f3015..1f07f316ab3484b84b895529bfd7fdb3
 -	 * exposure changes can take up to 3 frames to get applied,
 -	 * Run stats once every 4 frames to ensure any previous
 -	 * exposure changes have been applied.
-+	 * AWB and contrast AF need per-frame feedback. Algorithms that drive
-+	 * delayed sensor controls, such as AGC, throttle their own updates.
++	 * AWB and contrast AF need per-frame feedback. The AGC computes from
++	 * the exposure and gain each frame was captured with, so it does not
++	 * need to wait for delayed sensor controls to be applied.
  	 */
 -	static constexpr uint32_t kStatPerNumFrames = 4;
 +	static constexpr uint32_t kStatPerNumFrames = 1;
  
  	bool isValid() const { return sharedStats_.fd().isValid(); }
  
-@@ -67,7 +65,7 @@ public:
+@@ -67,7 +66,7 @@ public:
  		    y >= (window_.y + window_.height))
  			return;
  
@@ -57,7 +65,7 @@ index 5518709218620830a0e39b8806ace177829f3015..1f07f316ab3484b84b895529bfd7fdb3
  	}
  
  	void processLine2(uint32_t frame, unsigned int y, const uint8_t *src[], unsigned int statsBufferIndex = 0)
-@@ -79,28 +77,29 @@ public:
+@@ -79,28 +78,29 @@ public:
  		    y >= (window_.y + window_.height))
  			return;
  
@@ -96,20 +104,35 @@ index 5518709218620830a0e39b8806ace177829f3015..1f07f316ab3484b84b895529bfd7fdb3
  
  	void processBayerFrame2(MappedFrameBuffer &in);
  
-diff --git a/src/ipa/simple/algorithms/af.cpp b/src/ipa/simple/algorithms/af.cpp
-index 222dd89633e0fff83209db3dff02c2b31f662f79..e8a90bb88771476878484d392a0954d810277306 100644
---- a/src/ipa/simple/algorithms/af.cpp
-+++ b/src/ipa/simple/algorithms/af.cpp
-@@ -21,7 +21,7 @@ LOG_DEFINE_CATEGORY(IPASoftAf)
+diff --git a/src/ipa/softisp/algorithms/af.cpp b/src/ipa/softisp/algorithms/af.cpp
+index dd54e17..b06ffe0 100644
+--- a/src/ipa/softisp/algorithms/af.cpp
++++ b/src/ipa/softisp/algorithms/af.cpp
+@@ -7,6 +7,7 @@
  
- namespace ipa::soft::algorithms {
+ #include <algorithm>
+ #include <cmath>
++#include <span>
+ #include <stdint.h>
  
+ #include <linux/v4l2-controls.h>
+@@ -22,11 +23,11 @@ LOG_DEFINE_CATEGORY(IPASoftAf)
+ namespace ipa::softisp::algorithms {
+ 
+ /*
+- * A scan waits for the exposure to settle: the exposure (time times gain) the
+- * AGC asks for must hold within kAeStableTolerance for kAeStableSamples
+- * statistics frames.
++ * A scan waits for kAeValidSamples statistics frames of the AGC; the exposure
++ * (time times gain) it asks for counts as stable while it holds within
++ * kAeStableTolerance.
+  */
 -static constexpr unsigned int kAeStableSamples = 3;
 +static constexpr unsigned int kAeValidSamples = 1;
+ static constexpr double kAeStableTolerance = 0.03;
  
  int Af::init(IPAContext &context,
- 	     [[maybe_unused]] const ValueNode &tuningData)
-@@ -30,6 +30,11 @@ int Af::init(IPAContext &context,
+@@ -36,6 +37,11 @@ int Af::init(IPAContext &context,
  		ControlInfo(controls::AfModeValues, controls::AfModeContinuous);
  	context.ctrlMap[&controls::AfTrigger] =
  		ControlInfo(controls::AfTriggerValues);
@@ -117,11 +140,11 @@ index 222dd89633e0fff83209db3dff02c2b31f662f79..e8a90bb88771476878484d392a0954d8
 +		ControlInfo(controls::AfMeteringValues, controls::AfMeteringAuto);
 +	context.ctrlMap[&controls::AfWindows] =
 +		ControlInfo(Rectangle{}, Rectangle(65535, 65535, 65535, 65535),
-+			    Span<const Rectangle, 1>{ { Rectangle{} } });
++			    std::span<const Rectangle, 1>{ { Rectangle{} } });
  	/*
  	 * The actuator has no calibrated DAC-to-dioptre curve yet. Expose a
  	 * normalized manual range until that calibration is available.
-@@ -55,13 +60,15 @@ int Af::configure(IPAContext &context, const IPAConfigInfo &configInfo)
+@@ -61,17 +67,20 @@ int Af::configure(IPAContext &context, const IPAConfigInfo &configInfo)
  
  	const int32_t range = std::max(1, context.configuration.focus.max -
  						  context.configuration.focus.min);
@@ -138,8 +161,13 @@ index 222dd89633e0fff83209db3dff02c2b31f662f79..e8a90bb88771476878484d392a0954d8
 +	af.windowValid = false;
  	af.scanning = false;
  	af.pendingScan = true;
+ 	af.aeExposure = 0.0;
+ 	af.aeStableSamples = 0;
++	af.aeValidSamples = 0;
  
-@@ -105,6 +112,39 @@ void Af::queueRequest([[maybe_unused]] typename Module::Context &context,
+ 	LOG(IPASoftAf, Info)
+ 		<< "Focus range " << context.configuration.focus.min << "-"
+@@ -113,6 +122,39 @@ void Af::queueRequest([[maybe_unused]] typename Module::Context &context,
  		return;
  
  	auto &af = context.activeState.af;
@@ -155,7 +183,7 @@ index 222dd89633e0fff83209db3dff02c2b31f662f79..e8a90bb88771476878484d392a0954d8
 +	if (const auto windows = requestControls.get(controls::AfWindows)) {
 +		Rectangle crop = context.sensorInfo.analogCrop;
 +		if (!crop.width || !crop.height)
-+			crop = Rectangle(context.sensorInfo.activeAreaSize);
++			crop = Rectangle(context.sensorInfo.activeArea.size());
 +
 +		Rectangle selected;
 +		bool valid = false;
@@ -179,10 +207,13 @@ index 222dd89633e0fff83209db3dff02c2b31f662f79..e8a90bb88771476878484d392a0954d8
  
  	if (const auto mode = requestControls.get(controls::AfMode)) {
  		if (*mode != af.mode) {
-@@ -202,6 +242,52 @@ void Af::processScan(IPAContext &context, uint64_t sharpness)
- 		<< " (sharpness " << af.bestSharpness << ")";
- }
- 
+@@ -222,6 +264,53 @@ void Af::updateAeStability(IPAContext &context)
+ 	else
+ 		af.aeStableSamples = 0;
+ 	af.aeExposure = exposure;
++	af.aeValidSamples = std::min(af.aeValidSamples + 1, 100U);
++}
++
 +uint64_t Af::windowSharpness(const IPAContext &context,
 +			     const SwIspStats *stats) const
 +{
@@ -227,17 +258,15 @@ index 222dd89633e0fff83209db3dff02c2b31f662f79..e8a90bb88771476878484d392a0954d8
 +	}
 +
 +	return totalWeight ? weightedSharpness / totalWeight : stats->sharpness;
-+}
-+
+ }
+ 
  float Af::normalizedPosition(const IPAContext &context) const
- {
- 	const auto &focus = context.configuration.focus;
-@@ -223,15 +309,17 @@ void Af::process(IPAContext &context,
+@@ -245,15 +334,17 @@ void Af::process(IPAContext &context,
  
  	if (context.configuration.focus.available && stats->valid) {
- 		if (af.pendingScan &&
--		    context.activeState.agc.stableSamples >= kAeStableSamples)
-+		    context.activeState.agc.validSamples >= kAeValidSamples)
+ 		updateAeStability(context);
+-		if (af.pendingScan && af.aeStableSamples >= kAeStableSamples)
++		if (af.pendingScan && af.aeValidSamples >= kAeValidSamples)
  			startScan(context);
  
 +		const uint64_t sharpness = windowSharpness(context, stats);
@@ -253,7 +282,7 @@ index 222dd89633e0fff83209db3dff02c2b31f662f79..e8a90bb88771476878484d392a0954d8
  			if (++af.lowSharpnessSamples >= 3) {
  				af.pendingScan = true;
  				af.state = controls::AfStateScanning;
-@@ -246,6 +334,7 @@ void Af::process(IPAContext &context,
+@@ -268,6 +359,7 @@ void Af::process(IPAContext &context,
  
  	frameContext.lens.position = af.position;
  	metadata.set(controls::AfMode, af.mode);
@@ -261,149 +290,40 @@ index 222dd89633e0fff83209db3dff02c2b31f662f79..e8a90bb88771476878484d392a0954d8
  	metadata.set(controls::AfState, af.state);
  	metadata.set(controls::LensPosition, normalizedPosition(context));
  }
-diff --git a/src/ipa/simple/algorithms/af.h b/src/ipa/simple/algorithms/af.h
-index 0e0b7d60b23db418028235f2ac9b0fa3e7408ecc..82111b1732205c6cea15662c25272a10e652a014 100644
---- a/src/ipa/simple/algorithms/af.h
-+++ b/src/ipa/simple/algorithms/af.h
+diff --git a/src/ipa/softisp/algorithms/af.h b/src/ipa/softisp/algorithms/af.h
+index 5bff6e1..906b135 100644
+--- a/src/ipa/softisp/algorithms/af.h
++++ b/src/ipa/softisp/algorithms/af.h
 @@ -28,6 +28,8 @@ public:
  private:
  	void startScan(IPAContext &context);
  	void processScan(IPAContext &context, uint64_t sharpness);
 +	uint64_t windowSharpness(const IPAContext &context,
 +				 const SwIspStats *stats) const;
+ 	void updateAeStability(IPAContext &context);
  	float normalizedPosition(const IPAContext &context) const;
  };
- 
-diff --git a/src/ipa/simple/algorithms/agc.cpp b/src/ipa/simple/algorithms/agc.cpp
-index 4cba0ba078b16d26cdea5018f942e7ff2a1a9ecb..45e066133f3240a583a1e2c9c6ba4ee82dfec872 100644
---- a/src/ipa/simple/algorithms/agc.cpp
-+++ b/src/ipa/simple/algorithms/agc.cpp
-@@ -45,21 +45,24 @@ static constexpr float kExposureSatisfactory = 0.2;
-  *
-  *   factor = 1.0 + kExpProportionalGain * error
-  *
-- * With kExpProportionalGain = 0.04:
-- *   - max error ~2.5 -> factor 1.10 (~10% step, same as before)
-- *   - error 1.0      -> factor 1.04 (~4% step)
-- *   - error 0.3      -> factor 1.012 (~1.2% step)
-+ * With kExpProportionalGain = 0.20:
-+ *   - max error ~2.5 -> bounded factor 1.40
-+ *   - error 1.0      -> factor 1.20
-+ *   - error 0.3      -> factor 1.06
-  *
-  * This replaces the fixed 10% bang-bang step with a proportional correction
-  * that converges smoothly and avoids overshooting near the target.
-  */
--static constexpr float kExpProportionalGain = 0.04;
-+static constexpr float kExpProportionalGain = 0.20;
- 
- /*
-- * Maximum multiplicative step per frame, to bound the correction when the
-- * scene changes dramatically.
-+ * Maximum multiplicative step per AGC update, to bound the correction when
-+ * the scene changes dramatically.
-  */
--static constexpr float kExpMaxStep = 0.15;
-+static constexpr float kExpMaxStep = 0.40;
-+
-+/* Sensor exposure and gain controls can take up to three frames to apply. */
-+static constexpr unsigned int kAgcUpdateInterval = 4;
- 
- Agc::Agc()
- {
-@@ -135,7 +138,7 @@ bool Agc::updateExposure(IPAContext &context, IPAFrameContext &frameContext,
- }
- 
- void Agc::process(IPAContext &context,
--		  [[maybe_unused]] const uint32_t frame,
-+		  const uint32_t frame,
- 		  IPAFrameContext &frameContext,
- 		  const SwIspStats *stats,
- 		  ControlList &metadata)
-@@ -153,6 +156,7 @@ void Agc::process(IPAContext &context,
- 		context.activeState.agc.exposure = frameContext.sensor.exposure;
- 		context.activeState.agc.again = frameContext.sensor.gain;
- 		context.activeState.agc.stableSamples = 0;
-+		context.activeState.agc.validSamples = 0;
- 		context.activeState.agc.valid = true;
- 	}
- 
-@@ -166,6 +170,17 @@ void Agc::process(IPAContext &context,
- 		return;
- 	}
- 
-+	/*
-+	 * Keep publishing fresh statistics for AWB and AF every frame, while
-+	 * avoiding a second AGC request before the previous sensor controls have
-+	 * traversed the delayed-control pipeline.
-+	 */
-+	if (frame % kAgcUpdateInterval) {
-+		frameContext.sensor.exposure = context.activeState.agc.exposure;
-+		frameContext.sensor.gain = context.activeState.agc.again;
-+		return;
-+	}
-+
- 	/*
- 	 * Calculate Mean Sample Value (MSV) according to formula from:
- 	 * https://www.araa.asn.au/acra/acra2007/papers/paper84final.pdf
-@@ -200,6 +215,8 @@ void Agc::process(IPAContext &context,
- 	}
- 
- 	float exposureMSV = (denom == 0 ? 0 : static_cast<float>(num) / denom);
-+	context.activeState.agc.validSamples = std::min(
-+		context.activeState.agc.validSamples + 1, 100U);
- 	const bool adjusted = updateExposure(context, frameContext, exposureMSV);
- 	if (adjusted)
- 		context.activeState.agc.stableSamples = 0;
-diff --git a/src/ipa/simple/ipa_context.h b/src/ipa/simple/ipa_context.h
-index a29215bbf039c825fe9ca467d638843b86199001..7956dbaa97eafdd4950fd47b3ce1812adb601147 100644
---- a/src/ipa/simple/ipa_context.h
-+++ b/src/ipa/simple/ipa_context.h
-@@ -47,6 +47,7 @@ struct IPAActiveState {
- 		int32_t exposure;
- 		double again;
- 		unsigned int stableSamples;
-+		unsigned int validSamples;
- 		bool valid;
- 	} agc;
- 
-@@ -82,6 +83,9 @@ struct IPAActiveState {
- 		uint64_t lockedSharpness;
- 		unsigned int settleSamples;
+diff --git a/src/ipa/softisp/ipa_context.h b/src/ipa/softisp/ipa_context.h
+index ff7b1af..6616f64 100644
+--- a/src/ipa/softisp/ipa_context.h
++++ b/src/ipa/softisp/ipa_context.h
+@@ -80,6 +80,10 @@ struct IPAActiveState {
  		unsigned int lowSharpnessSamples;
+ 		double aeExposure;
+ 		unsigned int aeStableSamples;
++		unsigned int aeValidSamples;
 +		int32_t metering;
 +		Rectangle window;
 +		bool windowValid;
  		bool scanning;
  		bool fineScan;
  		bool pendingScan;
-diff --git a/src/libcamera/pipeline/simple/simple.cpp b/src/libcamera/pipeline/simple/simple.cpp
-index 7c1b2bd85bacd2e42aa02e7a27740b44ce111446..d28d0941e30e1003a3a113a68ee1cc0a08e4555b 100644
---- a/src/libcamera/pipeline/simple/simple.cpp
-+++ b/src/libcamera/pipeline/simple/simple.cpp
-@@ -30,6 +30,7 @@
- #include <libcamera/control_ids.h>
- #include <libcamera/geometry.h>
- #include <libcamera/pixel_format.h>
-+#include <libcamera/property_ids.h>
- #include <libcamera/stream.h>
- 
- #include "libcamera/internal/camera.h"
-@@ -665,6 +666,8 @@ int SimpleCameraData::init()
- 	}
- 
- 	properties_ = sensor_->properties();
-+	properties_.set(properties::ScalerCropMaximum,
-+			Rectangle(sensor_->resolution()));
- 
- 	/* Find the first subdev that can generate a frame start signal, if any. */
- 	frameStartEmitter_ = nullptr;
 diff --git a/src/libcamera/software_isp/swstats_cpu.cpp b/src/libcamera/software_isp/swstats_cpu.cpp
-index 15171bbf5facb0ddf2a559ee724a4611b6836567..a0a22986d0cd34715379a3b874ed9b063ef641e6 100644
+index c448c9c..95aa030 100644
 --- a/src/libcamera/software_isp/swstats_cpu.cpp
 +++ b/src/libcamera/software_isp/swstats_cpu.cpp
-@@ -180,7 +180,13 @@ static constexpr unsigned int kBlueYMul = 29; /* 0.114 * 256 */
- 	uint64_t sumB = 0;                \
+@@ -189,7 +189,13 @@ static constexpr unsigned int kBlueYMul = 29; /* 0.114 * 256 */
+ 	uint64_t nSamples = 0;            \
  	uint64_t sharpness = 0;           \
  	pixel_t previousG = 0;            \
 -	bool havePreviousG = false;
@@ -415,11 +335,11 @@ index 15171bbf5facb0ddf2a559ee724a4611b6836567..a0a22986d0cd34715379a3b874ed9b06
 +		static_cast<unsigned int>(y - window_.y) * SwIspStats::kAfGridHeight / \
 +		std::max(1U, window_.height));
  
- #define SWSTATS_ACCUMULATE_LINE_STATS(div)                                            \
- 	sumR += r;                                                                    \
-@@ -191,12 +197,21 @@ static constexpr unsigned int kBlueYMul = 29; /* 0.114 * 256 */
- 	yVal += g * kGreenYMul;                                                       \
- 	yVal += b * kBlueYMul;                                                        \
+ #define SWSTATS_ACCUMULATE_LINE_STATS(div)      \
+ 	if (r < kSaturationThreshold * (div) && \
+@@ -205,12 +211,21 @@ static constexpr unsigned int kBlueYMul = 29; /* 0.114 * 256 */
+ 	yVal += g * kGreenYMul;                 \
+ 	yVal += b * kBlueYMul;                  \
  	stats.yHistogram[yVal * SwIspStats::kYHistogramSize / (256 * 256 * (div))]++; \
 +	const unsigned int tileX = std::min(SwIspStats::kAfGridWidth - 1,             \
 +		sample * SwIspStats::kAfGridWidth / samplesPerLine);                    \
@@ -441,8 +361,8 @@ index 15171bbf5facb0ddf2a559ee724a4611b6836567..a0a22986d0cd34715379a3b874ed9b06
  
  #define SWSTATS_FINISH_LINE_STATS() \
  	stats.sum_.r() += sumR;     \
-@@ -204,7 +219,7 @@ static constexpr unsigned int kBlueYMul = 29; /* 0.114 * 256 */
- 	stats.sum_.b() += sumB;     \
+@@ -219,7 +234,7 @@ static constexpr unsigned int kBlueYMul = 29; /* 0.114 * 256 */
+ 	stats.numPixels_ += nSamples; \
  	stats.sharpness += sharpness;
  
 -void SwStatsCpu::statsBGGR8Line0(const uint8_t *src[], SwIspStats &stats)
@@ -450,7 +370,7 @@ index 15171bbf5facb0ddf2a559ee724a4611b6836567..a0a22986d0cd34715379a3b874ed9b06
  {
  	const uint8_t *src0 = src[1] + window_.x;
  	const uint8_t *src1 = src[2] + window_.x;
-@@ -229,7 +244,7 @@ void SwStatsCpu::statsBGGR8Line0(const uint8_t *src[], SwIspStats &stats)
+@@ -244,7 +259,7 @@ void SwStatsCpu::statsBGGR8Line0(const uint8_t *src[], SwIspStats &stats)
  	SWSTATS_FINISH_LINE_STATS()
  }
  
@@ -459,7 +379,7 @@ index 15171bbf5facb0ddf2a559ee724a4611b6836567..a0a22986d0cd34715379a3b874ed9b06
  {
  	const uint16_t *src0 = (const uint16_t *)src[1] + window_.x;
  	const uint16_t *src1 = (const uint16_t *)src[2] + window_.x;
-@@ -255,7 +270,7 @@ void SwStatsCpu::statsBGGR10Line0(const uint8_t *src[], SwIspStats &stats)
+@@ -270,7 +285,7 @@ void SwStatsCpu::statsBGGR10Line0(const uint8_t *src[], SwIspStats &stats)
  	SWSTATS_FINISH_LINE_STATS()
  }
  
@@ -468,7 +388,7 @@ index 15171bbf5facb0ddf2a559ee724a4611b6836567..a0a22986d0cd34715379a3b874ed9b06
  {
  	const uint16_t *src0 = (const uint16_t *)src[1] + window_.x;
  	const uint16_t *src1 = (const uint16_t *)src[2] + window_.x;
-@@ -281,7 +296,7 @@ void SwStatsCpu::statsBGGR12Line0(const uint8_t *src[], SwIspStats &stats)
+@@ -296,7 +311,7 @@ void SwStatsCpu::statsBGGR12Line0(const uint8_t *src[], SwIspStats &stats)
  	SWSTATS_FINISH_LINE_STATS()
  }
  
@@ -477,7 +397,7 @@ index 15171bbf5facb0ddf2a559ee724a4611b6836567..a0a22986d0cd34715379a3b874ed9b06
  {
  	const uint8_t *src0 = src[1] + window_.x * 5 / 4;
  	const uint8_t *src1 = src[2] + window_.x * 5 / 4;
-@@ -307,7 +322,7 @@ void SwStatsCpu::statsBGGR10PLine0(const uint8_t *src[], SwIspStats &stats)
+@@ -322,7 +337,7 @@ void SwStatsCpu::statsBGGR10PLine0(const uint8_t *src[], SwIspStats &stats)
  	SWSTATS_FINISH_LINE_STATS()
  }
  
@@ -486,7 +406,7 @@ index 15171bbf5facb0ddf2a559ee724a4611b6836567..a0a22986d0cd34715379a3b874ed9b06
  {
  	const uint8_t *src0 = src[1] + window_.x * 5 / 4;
  	const uint8_t *src1 = src[2] + window_.x * 5 / 4;
-@@ -333,7 +348,7 @@ void SwStatsCpu::statsGBRG10PLine0(const uint8_t *src[], SwIspStats &stats)
+@@ -348,7 +363,7 @@ void SwStatsCpu::statsGBRG10PLine0(const uint8_t *src[], SwIspStats &stats)
  	SWSTATS_FINISH_LINE_STATS()
  }
  
@@ -495,7 +415,7 @@ index 15171bbf5facb0ddf2a559ee724a4611b6836567..a0a22986d0cd34715379a3b874ed9b06
  {
  	const uint8_t *src0 = src[1] + window_.x * 3 / 2;
  	const uint8_t *src1 = src[2] + window_.x * 3 / 2;
-@@ -359,7 +374,7 @@ void SwStatsCpu::statsBGGR12PLine0(const uint8_t *src[], SwIspStats &stats)
+@@ -374,7 +389,7 @@ void SwStatsCpu::statsBGGR12PLine0(const uint8_t *src[], SwIspStats &stats)
  	SWSTATS_FINISH_LINE_STATS()
  }
  
@@ -504,8 +424,8 @@ index 15171bbf5facb0ddf2a559ee724a4611b6836567..a0a22986d0cd34715379a3b874ed9b06
  {
  	const uint8_t *src0 = src[1] + window_.x * 3 / 2;
  	const uint8_t *src1 = src[2] + window_.x * 3 / 2;
-@@ -403,6 +418,8 @@ void SwStatsCpu::startFrame(uint32_t frame)
- 		s.sum_ = RGB<uint64_t>({ 0, 0, 0 });
+@@ -419,6 +434,8 @@ void SwStatsCpu::startFrame(uint32_t frame)
+ 		s.numPixels_ = 0;
  		s.yHistogram.fill(0);
  		s.sharpness = 0;
 +		s.afSharpness.fill(0);
@@ -513,15 +433,16 @@ index 15171bbf5facb0ddf2a559ee724a4611b6836567..a0a22986d0cd34715379a3b874ed9b06
  	}
  }
  
-@@ -420,10 +437,16 @@ void SwStatsCpu::finishFrame(uint32_t frame, uint32_t bufferId)
- 	if (valid) {
+@@ -437,11 +454,17 @@ void SwStatsCpu::finishFrame(uint32_t frame, uint32_t bufferId)
  		sharedStats_->sum_ = RGB<uint64_t>({ 0, 0, 0 });
+ 		sharedStats_->numPixels_ = 0;
  		sharedStats_->yHistogram.fill(0);
 +		sharedStats_->afSharpness.fill(0);
 +		sharedStats_->afGreen.fill(0);
  		uint64_t sharpness = 0;
  		for (const auto &s : stats_) {
  			sharedStats_->sum_ += s.sum_;
+ 			sharedStats_->numPixels_ += s.numPixels_;
  			sharpness += s.sharpness;
 +			for (unsigned int j = 0; j < SwIspStats::kAfGridSize; ++j) {
 +				sharedStats_->afSharpness[j] += s.afSharpness[j];
@@ -530,7 +451,7 @@ index 15171bbf5facb0ddf2a559ee724a4611b6836567..a0a22986d0cd34715379a3b874ed9b06
  			for (unsigned int j = 0; j < SwIspStats::kYHistogramSize; j++)
  				sharedStats_->yHistogram[j] += s.yHistogram[j];
  		}
-@@ -435,6 +458,14 @@ void SwStatsCpu::finishFrame(uint32_t frame, uint32_t bufferId)
+@@ -453,6 +476,14 @@ void SwStatsCpu::finishFrame(uint32_t frame, uint32_t bufferId)
  			? (sharpness / green) * scale +
  				(sharpness % green) * scale / green
  			: 0;
@@ -545,7 +466,7 @@ index 15171bbf5facb0ddf2a559ee724a4611b6836567..a0a22986d0cd34715379a3b874ed9b06
  	}
  
  	sharedStats_->valid = valid;
-@@ -608,7 +639,7 @@ void SwStatsCpu::processBayerFrame2(MappedFrameBuffer &in)
+@@ -626,7 +657,7 @@ void SwStatsCpu::processBayerFrame2(MappedFrameBuffer &in)
  		/* linePointers[0] is not used by any stats0_ functions */
  		linePointers[1] = src;
  		linePointers[2] = src + stride_;

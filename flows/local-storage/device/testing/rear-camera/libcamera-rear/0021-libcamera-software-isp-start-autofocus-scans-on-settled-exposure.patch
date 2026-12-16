@@ -1,4 +1,5 @@
-libcamera: software_isp: start autofocus scans on settled exposure
+From: andrei-iuliu <9379572+andrei-iuliu@users.noreply.github.com>
+Subject: [PATCH] libcamera: software_isp: start autofocus scans on settled exposure
 
 The sharpness statistic grows with exposure: squared green differences over a
 green sum that includes the black level, so in a dim scene it goes roughly
@@ -9,24 +10,18 @@ rising: the sample at position 510 read 289416, the fine scan's at the same
 position 1233191, and the coarse scan preferred a later, less sharp position.
 A scan now waits for exposure to hold for three frames, or at most 20 frames.
 
+Ported to libcamera 0.8.0, whose libipa AGC keeps no convergence count:
+the Af algorithm now calls exposure settled when the AGC's exposure times gain
+has held within 3% for three frames with statistics.
 ---
---- a/src/ipa/simple/ipa_context.h
---- a/src/ipa/simple/ipa_context.h
-+++ b/src/ipa/simple/ipa_context.h
-@@ -90,6 +90,7 @@
- 		uint64_t smoothedSharpness;
- 		unsigned int settleSamples;
- 		unsigned int lowSharpnessSamples;
-+		unsigned int pendingSamples;
- 		int32_t metering;
- 		Rectangle window;
- 		bool windowValid;
---- a/src/ipa/simple/algorithms/af.cpp
-+++ b/src/ipa/simple/algorithms/af.cpp
-@@ -23,6 +23,14 @@
- namespace ipa::soft::algorithms {
- 
+diff --git a/src/ipa/softisp/algorithms/af.cpp b/src/ipa/softisp/algorithms/af.cpp
+index 09e024b..bcd31b4 100644
+--- a/src/ipa/softisp/algorithms/af.cpp
++++ b/src/ipa/softisp/algorithms/af.cpp
+@@ -30,6 +30,14 @@ namespace ipa::softisp::algorithms {
+  */
  static constexpr unsigned int kAeValidSamples = 1;
+ static constexpr double kAeStableTolerance = 0.03;
 +/*
 + * The sharpness statistic grows with exposure (squared edges over a green sum
 + * that includes the black level), so a scan run while exposure still changes
@@ -38,15 +33,15 @@ A scan now waits for exposure to hold for three frames, or at most 20 frames.
  static constexpr unsigned int kContinuousMonitorDelaySamples = 15;
  /*
   * Continuous focus follows the sharpness smoothed over about eight frames, and
-@@ -89,6 +97,7 @@
+@@ -96,6 +104,7 @@ int Af::configure(IPAContext &context, const IPAConfigInfo &configInfo)
  	af.windowValid = false;
  	af.scanning = false;
  	af.pendingScan = true;
 +	af.pendingSamples = 0;
- 
- 	LOG(IPASoftAf, Info)
- 		<< "Focus range " << context.configuration.focus.min << "-"
-@@ -106,6 +115,7 @@
+ 	af.aeExposure = 0.0;
+ 	af.aeStableSamples = 0;
+ 	af.aeValidSamples = 0;
+@@ -130,6 +139,7 @@ void Af::startScan(IPAContext &context)
  
  	auto &af = context.activeState.af;
  	af.pendingScan = false;
@@ -54,14 +49,26 @@ A scan now waits for exposure to hold for three frames, or at most 20 frames.
  	af.scanning = true;
  	af.fineScan = false;
  	af.state = controls::AfStateScanning;
-@@ -372,7 +382,9 @@
+@@ -411,7 +421,9 @@ void Af::process(IPAContext &context,
  
  	if (context.configuration.focus.available && stats->valid) {
- 		if (af.pendingScan &&
--		    context.activeState.agc.validSamples >= kAeValidSamples)
-+		    context.activeState.agc.validSamples >= kAeValidSamples &&
-+		    (context.activeState.agc.stableSamples >= kAeStableSamples ||
+ 		updateAeStability(context);
+-		if (af.pendingScan && af.aeValidSamples >= kAeValidSamples)
++		if (af.pendingScan && af.aeValidSamples >= kAeValidSamples &&
++		    (af.aeStableSamples >= kAeStableSamples ||
 +		     ++af.pendingSamples >= kScanDelayMaxSamples))
  			startScan(context);
  
  		const uint64_t sharpness = windowSharpness(context, stats);
+diff --git a/src/ipa/softisp/ipa_context.h b/src/ipa/softisp/ipa_context.h
+index f82c6f7..56af668 100644
+--- a/src/ipa/softisp/ipa_context.h
++++ b/src/ipa/softisp/ipa_context.h
+@@ -84,6 +84,7 @@ struct IPAActiveState {
+ 		uint64_t smoothedSharpness;
+ 		unsigned int settleSamples;
+ 		unsigned int lowSharpnessSamples;
++		unsigned int pendingSamples;
+ 		double aeExposure;
+ 		unsigned int aeStableSamples;
+ 		unsigned int aeValidSamples;
