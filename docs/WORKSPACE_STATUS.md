@@ -1,6 +1,11 @@
 # Authoritative workspace and runtime status
 
-## Current: the 7.3 test image with the camera fix, in use on the phone (2026-12-16)
+## Current: the 7.3 image with libcamera-rear 0.8.0 on test (2026-12-17)
+
+Same boot image as below, with `libcamera-rear-0.8.0-r0` installed for testing. Way back:
+`libcamera-rear-0.7.2-r2`.
+
+## Before that: the 7.3 test image with the camera fix, in use on the phone (2026-12-16)
 
 The phone runs the 7.3.8 test image of `flows/k73` built from the recipe at
 `db69a2b` (patches up to `0110`): the image below plus the camera fix (`0110`,
