@@ -74,4 +74,7 @@ flashed to `boot_b`. More: [build environment](docs/BUILD_ENVIRONMENT.md),
 
 Built on [postmarketOS](https://postmarketos.org) and its
 [SM8150 kernel](https://gitlab.postmarketos.org/soc/qualcomm-sm8150/linux),
-and on [libcamera](https://libcamera.org).
+on [libcamera](https://libcamera.org), and on the OnePlus 7T Pro
+[hotdog bring-up](https://github.com/Sr-0w/hotdog-linux-bringup), a sibling
+SM8150 phone: our display, speaker, charger, DisplayPort and reboot patches
+started from its work (each patch names its origin).
