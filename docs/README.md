@@ -4,8 +4,9 @@ What to read for which purpose. Everything is also reachable from the
 [repository README](../README.md); the [workspace status](WORKSPACE_STATUS.md)
 records what runs on the phone now (the installed system is the 7.0 kernel).
 
-- **Project overview, hardware status and hardware notes:**
-  [README.md](../README.md).
+- **Project overview and what works:** [README.md](../README.md).
+- **Specifications, the detailed support table, board quirks and firmware
+  sources:** [HARDWARE_NOTES.md](HARDWARE_NOTES.md).
 - **What is installed on the phone, newest first:** [WORKSPACE_STATUS.md](WORKSPACE_STATUS.md).
 - **Fresh install, step by step:** [INSTALL.md](../INSTALL.md).
 - **Build environment, variables, retry paths, kernel upgrades:**
