@@ -208,7 +208,8 @@ bash flows/rc4/local-storage/scripts/local_storage_build.sh \
   --ui "$NURA_UI" --build --fresh-baseline --authorized-key "$NURA_SSH_PUBLIC_KEY"
 ```
 
-Those libraries are checked by version (`99990.8.0-r1`, `0.7.2-r0`), and the
+Those libraries are checked by version (`99990.8.0-r1`, and `0.8.0-r0` for
+`libcamera-rear`; the rear1 APKs are `0.7.2-r0`), and the
 installed `libcamera.so` files must match the APKs just built. They are not
 the rear1 binaries that were tested on hardware, so test the cameras after the
 first fresh build. Fresh mode exists for the local-userdata profile only; the
@@ -308,12 +309,22 @@ the step is `./nura camera-lib`; outside it, `./nura camera-lib` refuses to run.
 - Every source is checked against sha512sums; patches apply in source= order
   with `patch -p1 -N`, and any reject stops the build.
 - `.PKGINFO` follows abuild: the recipe's depends and provides, `so:`
-  provides for the libraries in `/lib`, `/usr/lib` and `ldpath`, `cmd:`
+  provides for the libraries in `/lib`, `/usr/lib` and `ldpath` (named
+  `so:<sonameprefix><soname>` when the recipe sets `sonameprefix`), `cmd:`
   provides, and `so:` depends traced against the sysroot. The v2 apk is
   packed with `abuild-tar` and is **not signed**.
 - The apk is then installed with its depends into a fresh aarch64 root from
   Alpine edge, and every ELF file's NEEDED libraries must resolve there (with
   `ldpath` as `LD_LIBRARY_PATH`, as `cam-rear` sets it).
+
+The recipe is libcamera 0.8.0 with our patches; its `PORT-0.8.md` records what
+each 0.7.2 patch became. Its tuning files install to
+`/opt/nura-rear-camera/share/libcamera/ipa/softisp`. The private library has
+the same soname as the system one (`libcamera.so.0.8`), so the recipe sets
+`sonameprefix="libcamera-rear:"`: the apk provides
+`so:libcamera-rear:libcamera.so.0.8`, never the system's
+`so:libcamera.so.0.8`. Run `/opt/nura-rear-camera/bin/cam` through
+`cam-rear`; without its `LD_LIBRARY_PATH`, `cam` loads the system library.
 
 Output: `flows/rc4/local-storage/build/camera-lib/<pkgname>-<pkgver>-r<pkgrel>.apk`
 plus its `.PKGINFO` and NEEDED report. Like every ignored build directory, it

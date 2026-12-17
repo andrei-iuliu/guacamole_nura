@@ -1,20 +1,15 @@
-From 5f4d84c4bce019cc409873fbcc86d88ed90b83e8 Mon Sep 17 00:00:00 2001
 From: Robin Snyders <robin@snyders.xyz>
 Date: Mon, 10 Aug 2026 11:06:00 +0200
 Subject: [PATCH] libcamera: add Sony IMX481 sensor data
 
 ---
- src/ipa/libipa/camera_sensor_helper.cpp           | 13 +++++++++++++
- src/libcamera/sensor/camera_sensor_properties.cpp | 10 ++++++++++
- 2 files changed, 23 insertions(+)
-
 diff --git a/src/ipa/libipa/camera_sensor_helper.cpp b/src/ipa/libipa/camera_sensor_helper.cpp
-index 9d5ad39..5979d70 100644
+index bab9605..d62f7f8 100644
 --- a/src/ipa/libipa/camera_sensor_helper.cpp
 +++ b/src/ipa/libipa/camera_sensor_helper.cpp
-@@ -642,6 +642,19 @@ public:
+@@ -678,6 +678,19 @@ public:
  };
- REGISTER_CAMERA_SENSOR_HELPER("imx477", CameraSensorHelperImx477)
+ REGISTER_CAMERA_SENSOR_HELPER("imx662", CameraSensorHelperImx662)
  
 +class CameraSensorHelperImx481 : public CameraSensorHelper
 +{
@@ -33,10 +28,10 @@ index 9d5ad39..5979d70 100644
  {
  public:
 diff --git a/src/libcamera/sensor/camera_sensor_properties.cpp b/src/libcamera/sensor/camera_sensor_properties.cpp
-index d59f1b2..76c6e5d 100644
+index b1a404c..f460c70 100644
 --- a/src/libcamera/sensor/camera_sensor_properties.cpp
 +++ b/src/libcamera/sensor/camera_sensor_properties.cpp
-@@ -291,6 +291,16 @@ const CameraSensorProperties *CameraSensorProperties::get(const std::string &sen
+@@ -322,6 +322,16 @@ const CameraSensorProperties *CameraSensorProperties::get(const std::string &sen
  				.hblankDelay = 3
  			},
  		} },
@@ -53,5 +48,3 @@ index d59f1b2..76c6e5d 100644
  		{ "imx586", {
  			.unitCellSize = { 800, 800 },
  			.testPatternModes = {},
--- 
-2.54.0

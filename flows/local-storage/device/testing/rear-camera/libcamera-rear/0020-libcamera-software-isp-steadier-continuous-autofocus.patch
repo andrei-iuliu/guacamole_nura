@@ -1,4 +1,5 @@
-libcamera: software_isp: steadier continuous autofocus
+From: andrei-iuliu <9379572+andrei-iuliu@users.noreply.github.com>
+Subject: [PATCH] libcamera: software_isp: steadier continuous autofocus
 
 Continuous focus scanned again whenever the sharpness read below 65% of the
 scan's best sample for three frames in a row. On the OnePlus 7 Pro's
@@ -10,23 +11,17 @@ frames, takes its reference from that once the lens has settled after a lock,
 and scans again only once it has stayed below 60% of the reference for 15
 frames, half a second at 30 fps.
 
+Ported to libcamera 0.8.0 (src/ipa/softisp).
 ---
---- a/src/ipa/simple/ipa_context.h
-+++ b/src/ipa/simple/ipa_context.h
-@@ -87,6 +87,7 @@
- 		int32_t bestPosition;
- 		uint64_t bestSharpness;
- 		uint64_t lockedSharpness;
-+		uint64_t smoothedSharpness;
- 		unsigned int settleSamples;
- 		unsigned int lowSharpnessSamples;
- 		int32_t metering;
---- a/src/ipa/simple/algorithms/af.cpp
-+++ b/src/ipa/simple/algorithms/af.cpp
-@@ -25,6 +25,15 @@
+diff --git a/src/ipa/softisp/algorithms/af.cpp b/src/ipa/softisp/algorithms/af.cpp
+index d257648..09e024b 100644
+--- a/src/ipa/softisp/algorithms/af.cpp
++++ b/src/ipa/softisp/algorithms/af.cpp
+@@ -31,6 +31,15 @@ namespace ipa::softisp::algorithms {
  static constexpr unsigned int kAeValidSamples = 1;
+ static constexpr double kAeStableTolerance = 0.03;
  static constexpr unsigned int kContinuousMonitorDelaySamples = 15;
- /*
++/*
 + * Continuous focus follows the sharpness smoothed over about eight frames, and
 + * scans again only once that has stayed below this share of its value at the
 + * lock for half a second: hand shake blurs a few frames at a time, which on a
@@ -35,11 +30,10 @@ frames, half a second at 30 fps.
 +static constexpr unsigned int kSharpnessSmoothing = 8;
 +static constexpr uint64_t kRescanPercent = 60;
 +static constexpr unsigned int kRescanSamples = 15;
-+/*
+ /*
   * Frames still in flight when the lens moves were exposed at the old position:
   * up to four requests can be queued at the device, and the lens needs time to
-  * travel, longest for the jump to the start of a scan.
-@@ -169,6 +178,7 @@
+@@ -193,6 +202,7 @@ void Af::queueRequest([[maybe_unused]] typename Module::Context &context,
  				af.scanning = false;
  				af.state = controls::AfStateFocused;
  				af.settleSamples = kContinuousMonitorDelaySamples;
@@ -47,7 +41,7 @@ frames, half a second at 30 fps.
  			} else if (af.mode == controls::AfModeContinuous) {
  				af.pendingScan = true;
  				af.scanning = false;
-@@ -260,6 +270,8 @@
+@@ -284,6 +294,8 @@ void Af::processScan(IPAContext &context, uint64_t sharpness)
  	af.state = af.bestSharpness ? controls::AfStateFocused
  				    : controls::AfStateFailed;
  	af.settleSamples = kContinuousMonitorDelaySamples;
@@ -56,7 +50,7 @@ frames, half a second at 30 fps.
  
  	LOG(IPASoftAf, Info)
  		<< "Autofocus completed at " << af.position
-@@ -369,11 +381,27 @@
+@@ -408,11 +420,27 @@ void Af::process(IPAContext &context,
  			processScan(context, sharpness);
  		} else if (af.mode == controls::AfModeContinuous &&
  			   af.state == controls::AfStateFocused &&
@@ -89,3 +83,15 @@ frames, half a second at 30 fps.
  				af.lowSharpnessSamples = 0;
  			}
  		} else {
+diff --git a/src/ipa/softisp/ipa_context.h b/src/ipa/softisp/ipa_context.h
+index 5d6d8fa..f82c6f7 100644
+--- a/src/ipa/softisp/ipa_context.h
++++ b/src/ipa/softisp/ipa_context.h
+@@ -81,6 +81,7 @@ struct IPAActiveState {
+ 		int32_t bestPosition;
+ 		uint64_t bestSharpness;
+ 		uint64_t lockedSharpness;
++		uint64_t smoothedSharpness;
+ 		unsigned int settleSamples;
+ 		unsigned int lowSharpnessSamples;
+ 		double aeExposure;

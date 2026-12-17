@@ -1,7 +1,6 @@
-From dc471142932b1f2b0bf596c3ae83dba8bd4b4021 Mon Sep 17 00:00:00 2001
 From: Robert Mader <robert.mader@collabora.com>
 Date: Mon, 6 May 2024 21:21:57 +0200
-Subject: [PATCH 2/2] libcamera: simple: Skip hwISP formats if swISP is active
+Subject: [PATCH] libcamera: simple: Skip hwISP formats if swISP is active
 
 On devices like the Pinephone libcamera will advertise support for
 formats provided by the HW ISP and the SW ISP at the same time. The
@@ -11,14 +10,11 @@ ISP when the SW ISP is enabled, to ensure we use the later.
 
 Signed-off-by: Robert Mader <robert.mader@collabora.com>
 ---
- src/libcamera/pipeline/simple/simple.cpp | 4 +---
- 1 file changed, 1 insertion(+), 3 deletions(-)
-
 diff --git a/src/libcamera/pipeline/simple/simple.cpp b/src/libcamera/pipeline/simple/simple.cpp
-index 24538649c..b96b8b529 100644
+index 35e0664..832f984 100644
 --- a/src/libcamera/pipeline/simple/simple.cpp
 +++ b/src/libcamera/pipeline/simple/simple.cpp
-@@ -745,9 +745,7 @@ void SimpleCameraData::tryPipeline(unsigned int code, const Size &size)
+@@ -748,9 +748,7 @@ void SimpleCameraData::tryPipeline(unsigned int code, const Size &size)
  			config.outputFormats = swIsp_->formats(pixelFormat);
  			config.outputSizes = swIsp_->sizes(pixelFormat, format.size);
  			if (config.outputFormats.empty()) {
@@ -29,6 +25,3 @@ index 24538649c..b96b8b529 100644
  			}
  		} else {
  			config.outputFormats = { pixelFormat };
--- 
-2.55.0
-

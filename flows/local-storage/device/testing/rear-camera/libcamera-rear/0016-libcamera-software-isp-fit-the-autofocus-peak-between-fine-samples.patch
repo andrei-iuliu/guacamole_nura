@@ -1,24 +1,26 @@
-libcamera: software_isp: fit the autofocus peak between fine samples
+From: andrei-iuliu <9379572+andrei-iuliu@users.noreply.github.com>
+Subject: [PATCH] libcamera: software_isp: fit the autofocus peak between fine samples
 
 The fine scan steps 5% of the lens range, which at close range leaves a
 visibly soft result: users saw focus sharpen, then settle slightly off.
 Fit a parabola through the best fine sample and its neighbours and move to
 its vertex, within half a step.
 
+Ported to libcamera 0.8.0 (src/ipa/softisp).
 ---
-diff --git a/src/ipa/simple/algorithms/af.cpp b/src/ipa/simple/algorithms/af.cpp
-index 5e8c506..34a4445 100644
---- a/src/ipa/simple/algorithms/af.cpp
-+++ b/src/ipa/simple/algorithms/af.cpp
+diff --git a/src/ipa/softisp/algorithms/af.cpp b/src/ipa/softisp/algorithms/af.cpp
+index 67f8dba..30f47c6 100644
+--- a/src/ipa/softisp/algorithms/af.cpp
++++ b/src/ipa/softisp/algorithms/af.cpp
 @@ -7,6 +7,7 @@
  
  #include <algorithm>
  #include <cmath>
 +#include <iterator>
+ #include <span>
  #include <stdint.h>
  
- #include <linux/v4l2-controls.h>
-@@ -217,6 +218,8 @@ void Af::processScan(IPAContext &context, uint64_t sharpness)
+@@ -227,6 +228,8 @@ void Af::processScan(IPAContext &context, uint64_t sharpness)
  		af.bestSharpness = sharpness;
  		af.bestPosition = af.position;
  	}
@@ -27,7 +29,7 @@ index 5e8c506..34a4445 100644
  
  	if (af.position + af.scanStep <= af.scanEnd) {
  		af.position += af.scanStep;
-@@ -235,11 +238,12 @@ void Af::processScan(IPAContext &context, uint64_t sharpness)
+@@ -245,11 +248,12 @@ void Af::processScan(IPAContext &context, uint64_t sharpness)
  		af.position = af.scanStart;
  		af.bestSharpness = 0;
  		af.settleSamples = kLensJumpSettleSamples;
@@ -41,8 +43,8 @@ index 5e8c506..34a4445 100644
  	af.lockedSharpness = af.bestSharpness;
  	af.state = af.bestSharpness ? controls::AfStateFocused
  				    : controls::AfStateFailed;
-@@ -250,6 +254,33 @@ void Af::processScan(IPAContext &context, uint64_t sharpness)
- 		<< " (sharpness " << af.bestSharpness << ")";
+@@ -275,6 +279,33 @@ void Af::updateAeStability(IPAContext &context)
+ 	af.aeValidSamples = std::min(af.aeValidSamples + 1, 100U);
  }
  
 +/*
@@ -75,10 +77,10 @@ index 5e8c506..34a4445 100644
  uint64_t Af::windowSharpness(const IPAContext &context,
  			     const SwIspStats *stats) const
  {
-diff --git a/src/ipa/simple/algorithms/af.h b/src/ipa/simple/algorithms/af.h
-index 82111b1..1a4573e 100644
---- a/src/ipa/simple/algorithms/af.h
-+++ b/src/ipa/simple/algorithms/af.h
+diff --git a/src/ipa/softisp/algorithms/af.h b/src/ipa/softisp/algorithms/af.h
+index 906b135..d0a85bd 100644
+--- a/src/ipa/softisp/algorithms/af.h
++++ b/src/ipa/softisp/algorithms/af.h
 @@ -5,6 +5,9 @@
  
  #pragma once
@@ -89,9 +91,9 @@ index 82111b1..1a4573e 100644
  #include "algorithm.h"
  
  namespace libcamera {
-@@ -31,6 +34,10 @@ private:
- 	uint64_t windowSharpness(const IPAContext &context,
+@@ -32,6 +35,10 @@ private:
  				 const SwIspStats *stats) const;
+ 	void updateAeStability(IPAContext &context);
  	float normalizedPosition(const IPAContext &context) const;
 +	int32_t peakPosition(const IPAContext &context, int32_t best) const;
 +
@@ -99,4 +101,4 @@ index 82111b1..1a4573e 100644
 +	std::vector<std::pair<int32_t, uint64_t>> fineSamples_;
  };
  
- } /* namespace ipa::soft::algorithms */
+ } /* namespace ipa::softisp::algorithms */

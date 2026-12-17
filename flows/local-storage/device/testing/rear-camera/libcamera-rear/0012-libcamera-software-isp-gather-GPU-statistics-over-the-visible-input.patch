@@ -1,4 +1,5 @@
-libcamera: software_isp: gather GPU statistics over the visible input
+From: andrei-iuliu <9379572+andrei-iuliu@users.noreply.github.com>
+Subject: [PATCH] libcamera: software_isp: gather GPU statistics over the visible input
 
 The GPU debayer scales the whole input to the output size, cropping only
 what the aspect ratio does not fit, but it set the statistics window to an
@@ -7,13 +8,12 @@ centre crop. At 1280x960 or 1920x1080 from a 4000x3000 IMX586 frame, AGC,
 AWB and autofocus saw only the top-left corner: the autofocus sharpness
 curve was flat (about 5% across the lens range) while the same scene at
 full resolution peaked fivefold. Use the visible part of the input.
-
 ---
-diff --git i/src/libcamera/software_isp/debayer_egl.cpp w/src/libcamera/software_isp/debayer_egl.cpp
-index 02651fe..4bd3ee2 100644
---- i/src/libcamera/software_isp/debayer_egl.cpp
-+++ w/src/libcamera/software_isp/debayer_egl.cpp
-@@ -340,10 +340,21 @@ int DebayerEGL::configure(const StreamConfiguration &inputCfg,
+diff --git a/src/libcamera/software_isp/debayer_egl.cpp b/src/libcamera/software_isp/debayer_egl.cpp
+index 33933b1..4073aa2 100644
+--- a/src/libcamera/software_isp/debayer_egl.cpp
++++ b/src/libcamera/software_isp/debayer_egl.cpp
+@@ -339,10 +339,21 @@ int DebayerEGL::configure(const StreamConfiguration &inputCfg,
  	window_.height = outputCfg.size.height;
  
  	/*

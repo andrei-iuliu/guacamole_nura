@@ -20,6 +20,23 @@ algorithms:
   - Adjust:
       contrast: 1.2
       saturation: 1.1
+  # libcamera 0.8 exposes for the mean luminance. 0.40 is where the 0.7.2
+  # loop's default target (MSV 2.5 of 5 bins) put typical scenes. The empty
+  # lower bound keeps libipa from adding its default constraint (top 2 % at
+  # least half scale), which 0.7.2 did not have.
   - Agc:
+      relativeLuminanceTarget: 0.40
+      AeConstraintMode:
+        Normal:
+          lower:
+            qLo: 0.98
+            qHi: 1.0
+            yTarget: 0.0
+  # Highlight headroom and digital gain (patch 0018), the AeState metadata
+  # (patch 0024), then keeping exposure and white balance across
+  # configurations (patch 0015): after Agc and Awb.
+  - Headroom:
+  - AeState:
+  - KeepState:
   - Af:
 ...

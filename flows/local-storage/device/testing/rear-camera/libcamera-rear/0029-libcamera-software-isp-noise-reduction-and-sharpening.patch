@@ -1,4 +1,5 @@
-libcamera: software_isp: luma and chroma noise reduction and sharpening
+From: andrei-iuliu <9379572+andrei-iuliu@users.noreply.github.com>
+Subject: [PATCH] libcamera: software_isp: luma and chroma noise reduction and sharpening
 
 The GPU debayer ends at the gamma curve: a dim scene comes out grainy and a
 bright one soft, where the reference phones smooth the flat areas and keep the
@@ -31,14 +32,18 @@ reduction and sharpening pass", "ipa: simple: Add noise reduction and
 sharpening" and "software_isp: debayer_egl: Smooth the chroma" patches, adapted
 onto our shaders and pipeline. Where they differ, omacam's isp.rs decides: it
 keeps no default strengths of its own, so neither does this.
----
 
+Ported to libcamera 0.8.0: the gain the strengths follow is the frame's
+analogue gain times the Headroom algorithm's digital gain, the intermediate
+texture uses texture unit 3 because the lens shading grid has unit 2, and the
+programs are switched with glUseProgram().
+---
 diff --git a/include/libcamera/internal/software_isp/debayer_params.h b/include/libcamera/internal/software_isp/debayer_params.h
-index 0539775..e8492bb 100644
+index f353df3..e5cf54b 100644
 --- a/include/libcamera/internal/software_isp/debayer_params.h
 +++ b/include/libcamera/internal/software_isp/debayer_params.h
-@@ -56,6 +56,15 @@ struct DebayerParams {
- 	RGB<float> gains = RGB<float>({ 1.0, 1.0, 1.0 });
+@@ -28,6 +28,15 @@ struct DebayerParams {
+ 	RGB<double> gains = RGB<double>({ 1.0, 1.0, 1.0 });
  	/* Applied after colour correction, with a shoulder near white. */
  	float digitalGain = 1.0;
 +	/*
@@ -50,15 +55,15 @@ index 0539775..e8492bb 100644
 +	float sharpen = 0.0f;
 +	float denoise = 0.0f;
 +	float chromaDenoise = 0.0f;
- };
  
- } /* namespace libcamera */
-diff --git a/src/ipa/simple/algorithms/detail.cpp b/src/ipa/simple/algorithms/detail.cpp
+ 	/**
+ 	 * To prevent OpenGL alignment issues, the number of bytes in each row
+diff --git a/src/ipa/softisp/algorithms/detail.cpp b/src/ipa/softisp/algorithms/detail.cpp
 new file mode 100644
-index 0000000..7eb4a15
+index 0000000..5e75ed8
 --- /dev/null
-+++ b/src/ipa/simple/algorithms/detail.cpp
-@@ -0,0 +1,131 @@
++++ b/src/ipa/softisp/algorithms/detail.cpp
+@@ -0,0 +1,129 @@
 +/* SPDX-License-Identifier: LGPL-2.1-or-later */
 +/*
 + * Noise reduction and sharpening, from the tuning file's Detail section
@@ -82,7 +87,7 @@ index 0000000..7eb4a15
 +
 +namespace libcamera {
 +
-+namespace ipa::soft::algorithms {
++namespace ipa::softisp::algorithms {
 +
 +LOG_DEFINE_CATEGORY(IPASoftDetail)
 +
@@ -152,20 +157,18 @@ index 0000000..7eb4a15
 +
 +void Detail::prepare(IPAContext &context,
 +		     [[maybe_unused]] const uint32_t frame,
-+		     [[maybe_unused]] IPAFrameContext &frameContext,
++		     IPAFrameContext &frameContext,
 +		     DebayerParams *params)
 +{
 +	/*
 +	 * The gain the sensor's signal is multiplied by: the analogue gain it
-+	 * gets, which is the loop's own once the headroom came off, times the
-+	 * digital gain that brings the headroom back.
++	 * gets, once the highlight headroom came off, times the digital gain
++	 * that brings the headroom back. Listed after Agc and Headroom in the
++	 * tuning file, so that both have prepared this frame.
 +	 */
-+	const auto &agc = context.activeState.agc;
-+	const auto &limits = context.configuration.agc;
-+	const double digitalGain = std::exp2(agc.headroom);
-+	const double again = std::clamp(agc.again / digitalGain,
-+					limits.againMin, limits.againMax);
-+	const double gain = std::max(1.0, again * std::max(digitalGain, 1.0));
++	const double digitalGain =
++		std::max(context.activeState.headroom.digitalGain, 1.0);
++	const double gain = std::max(1.0, frameContext.agc.gain * digitalGain);
 +
 +	params->denoise = std::min(static_cast<float>(denoiseBase_ * std::sqrt(gain)),
 +				   kDenoiseMax);
@@ -187,14 +190,14 @@ index 0000000..7eb4a15
 +
 +REGISTER_IPA_ALGORITHM(Detail, "Detail")
 +
-+} /* namespace ipa::soft::algorithms */
++} /* namespace ipa::softisp::algorithms */
 +
 +} /* namespace libcamera */
-diff --git a/src/ipa/simple/algorithms/detail.h b/src/ipa/simple/algorithms/detail.h
+diff --git a/src/ipa/softisp/algorithms/detail.h b/src/ipa/softisp/algorithms/detail.h
 new file mode 100644
-index 0000000..dc8e9cf
+index 0000000..1cae53c
 --- /dev/null
-+++ b/src/ipa/simple/algorithms/detail.h
++++ b/src/ipa/softisp/algorithms/detail.h
 @@ -0,0 +1,45 @@
 +/* SPDX-License-Identifier: LGPL-2.1-or-later */
 +/*
@@ -207,7 +210,7 @@ index 0000000..dc8e9cf
 +
 +namespace libcamera {
 +
-+namespace ipa::soft::algorithms {
++namespace ipa::softisp::algorithms {
 +
 +class Detail : public Algorithm
 +{
@@ -238,42 +241,23 @@ index 0000000..dc8e9cf
 +	float sharpness_ = 1.0f;
 +};
 +
-+} /* namespace ipa::soft::algorithms */
++} /* namespace ipa::softisp::algorithms */
 +
 +} /* namespace libcamera */
-diff --git a/src/ipa/simple/algorithms/meson.build b/src/ipa/simple/algorithms/meson.build
-index d9d5409..fd99eb7 100644
---- a/src/ipa/simple/algorithms/meson.build
-+++ b/src/ipa/simple/algorithms/meson.build
-@@ -7,5 +7,6 @@ soft_simple_ipa_algorithms = files([
+diff --git a/src/ipa/softisp/algorithms/meson.build b/src/ipa/softisp/algorithms/meson.build
+index 61a259d..b382c73 100644
+--- a/src/ipa/softisp/algorithms/meson.build
++++ b/src/ipa/softisp/algorithms/meson.build
+@@ -8,6 +8,7 @@ softisp_ipa_algorithms = files([
      'agc.cpp',
      'blc.cpp',
      'ccm.cpp',
 +    'detail.cpp',
+     'headroom.cpp',
+     'keep_state.cpp',
      'lsc.cpp',
- ])
-diff --git a/src/ipa/simple/data/uncalibrated.yaml b/src/ipa/simple/data/uncalibrated.yaml
-index 673c82a..67981d7 100644
---- a/src/ipa/simple/data/uncalibrated.yaml
-+++ b/src/ipa/simple/data/uncalibrated.yaml
-@@ -28,4 +28,15 @@ algorithms:
-   #     r: [ 0.987, 2.0296, 0.7373, -0.3394 ]
-   #     g: [ 0.9982, 1.5947, 1.2865, -0.7828 ]
-   #     b: [ 1.0, 1.4739, 1.2465, -0.738 ]
-+  # Noise reduction and sharpening can be defined here, with the GPU debayer's
-+  # second pass: 'denoise' and 'chromaDenoise' are the range sigmas (fractions
-+  # of full scale, at most 0.15 and 0.25) of an edge-preserving luma filter and
-+  # a 16-tap average of the chroma over 9x9 pixels, and 'sharpen' is an unsharp
-+  # mask's amount; each grows with the square root of the gain except the
-+  # sharpening, which falls as 1 / (1 + log2(gain) / 3). Missing keys are 0.
-+  # Without the section the second pass does not run at all.
-+  # - Detail:
-+  #     sharpen: 0.6
-+  #     denoise: 0.015
-+  #     chromaDenoise: 0.03
- ...
 diff --git a/src/libcamera/shaders/bayer_1x_packed.frag b/src/libcamera/shaders/bayer_1x_packed.frag
-index baf47e7..2add0ee 100644
+index 4ca8084..30646b4 100644
 --- a/src/libcamera/shaders/bayer_1x_packed.frag
 +++ b/src/libcamera/shaders/bayer_1x_packed.frag
 @@ -71,6 +71,12 @@ uniform vec3 blacklevel;
@@ -288,8 +272,8 @@ index baf47e7..2add0ee 100644
 +uniform float swap_blue;
  
  /*
-  * Radial lens shading correction. The gain of each channel is the polynomial
-@@ -337,9 +343,5 @@ void main(void)
+  * Digital gain gives back the stops the exposure algorithm took off the sensor
+@@ -297,9 +303,5 @@ void main(void)
  	/* Apply gamma after colour correction */
  	rgb = pow(rgb, vec3(gamma));
  
@@ -301,7 +285,7 @@ index baf47e7..2add0ee 100644
 +	gl_FragColor = vec4(mix(rgb, rgb.bgr, swap_blue), 1.0);
  }
 diff --git a/src/libcamera/shaders/bayer_unpacked.frag b/src/libcamera/shaders/bayer_unpacked.frag
-index 7223df1..f05824b 100644
+index d612274..d1a0cb8 100644
 --- a/src/libcamera/shaders/bayer_unpacked.frag
 +++ b/src/libcamera/shaders/bayer_unpacked.frag
 @@ -30,6 +30,8 @@ uniform vec3            blacklevel;
@@ -312,8 +296,8 @@ index 7223df1..f05824b 100644
 +uniform float           swap_blue;
  
  /*
-  * Radial lens shading correction. The gain of each channel is the polynomial
-@@ -242,9 +244,5 @@ void main(void) {
+  * Digital gain gives back the stops the exposure algorithm took off the sensor
+@@ -196,9 +198,5 @@ void main(void) {
      /* Apply gamma after colour correction */
      rgb = pow(rgb, vec3(gamma));
  
@@ -465,18 +449,18 @@ index 0000000..87ecb95
 +	gl_FragColor = vec4(mix(rgb, rgb.bgr, swap_blue), 1.0);
 +}
 diff --git a/src/libcamera/software_isp/debayer_egl.cpp b/src/libcamera/software_isp/debayer_egl.cpp
-index 645b246..9710b97 100644
+index 52d9ecc..3f4c8be 100644
 --- a/src/libcamera/software_isp/debayer_egl.cpp
 +++ b/src/libcamera/software_isp/debayer_egl.cpp
-@@ -122,6 +122,7 @@ int DebayerEGL::getShaderVariableLocations(void)
+@@ -109,6 +109,7 @@ int DebayerEGL::getShaderVariableLocations(void)
  	gammaUniformDataIn_ = glGetUniformLocation(programId_, "gamma");
  	contrastExpUniformDataIn_ = glGetUniformLocation(programId_, "contrastExp");
  	digitalGainUniformDataIn_ = glGetUniformLocation(programId_, "digitalGain");
 +	swapBlueUniformDataIn_ = glGetUniformLocation(programId_, "swap_blue");
  
- 	lscEnabledUniformDataIn_ = glGetUniformLocation(programId_, "lscEnabled");
- 	lscCentreUniformDataIn_ = glGetUniformLocation(programId_, "lscCentre");
-@@ -168,15 +169,18 @@ int DebayerEGL::initBayerShaders(PixelFormat inputFormat, PixelFormat outputForm
+ 	textureUniformStep_ = glGetUniformLocation(programId_, "tex_step");
+ 	textureUniformSize_ = glGetUniformLocation(programId_, "tex_size");
+@@ -152,15 +153,18 @@ int DebayerEGL::initBayerShaders(PixelFormat inputFormat, PixelFormat outputForm
  
  	/*
  	 * Tell shaders how to re-order output taking account of how the pixels
@@ -497,17 +481,17 @@ index 645b246..9710b97 100644
  		break;
  	default:
  		LOG(Debayer, Error) << "Unsupported output format";
-@@ -414,6 +418,9 @@ uint32_t DebayerEGL::preferredInputStride(const PixelFormat &inputFormat, const
+@@ -398,6 +402,9 @@ uint32_t DebayerEGL::preferredInputStride(const PixelFormat &inputFormat, const
  
  void DebayerEGL::setShaderVariableValues(eGLImage &eglImageIn, const DebayerParams &params)
  {
 +	/* The second pass leaves its own program current */
-+	egl_.useProgram(programId_);
++	glUseProgram(programId_);
 +
  	/*
  	 * Raw Bayer 8-bit, and packed raw Bayer 10-bit/12-bit formats
  	 * are stored in a GL_LUMINANCE texture. The texture width is
-@@ -634,6 +641,124 @@ eGLImage *DebayerEGL::getCachedOutputFrameBuffer(FrameBuffer *output)
+@@ -607,6 +614,124 @@ eGLImage *DebayerEGL::getCachedOutputFrameBuffer(FrameBuffer *output)
  	return eglImageOut;
  }
  
@@ -568,7 +552,7 @@ index 645b246..9710b97 100644
 +
 +	postImage_ = std::make_unique<eGLImage>(GL_RGBA, outputSize_.width,
 +					       outputSize_.height,
-+					       outputSize_.width * 4, GL_TEXTURE2, 2);
++					       outputSize_.width * 4, GL_TEXTURE3, 3);
 +	egl_.createOutputTexture2D(*postImage_);
 +
 +	if (egl_.attachTextureToFBO(*postImage_)) {
@@ -603,7 +587,7 @@ index 645b246..9710b97 100644
 +	if (egl_.attachTextureToFBO(eglImageOut))
 +		return -ENODEV;
 +
-+	egl_.useProgram(postProgramId_);
++	glUseProgram(postProgramId_);
 +
 +	glEnableVertexAttribArray(postAttributeVertex_);
 +	glVertexAttribPointer(postAttributeVertex_, 2, GL_FLOAT, GL_TRUE,
@@ -632,7 +616,7 @@ index 645b246..9710b97 100644
  int DebayerEGL::debayerGPU(FrameBuffer *input, FrameBuffer *output, const DebayerParams &params, std::optional<MappedFrameBuffer> *inMapped, std::optional<DmaSyncer> *inDmaSyncer)
  {
  	eGLImage *eglImageIn;
-@@ -649,13 +774,31 @@ int DebayerEGL::debayerGPU(FrameBuffer *input, FrameBuffer *output, const Debaye
+@@ -619,13 +744,31 @@ int DebayerEGL::debayerGPU(FrameBuffer *input, FrameBuffer *output, const Debaye
  	if (!eglImageOut)
  		return -ENOMEM;
  
@@ -665,9 +649,9 @@ index 645b246..9710b97 100644
  	GLenum err = glGetError();
  	if (err != GL_NO_ERROR) {
  		LOG(eGL, Error) << "Drawing scene fail " << err;
-@@ -739,6 +882,14 @@ int DebayerEGL::start()
- 	if (initBayerShaders(inputPixelFormat_, outputPixelFormat_))
- 		return -EINVAL;
+@@ -719,6 +862,14 @@ int DebayerEGL::start()
+ 		egl_.createTexture2D(*eglImageLscLookup_, nullptr, GL_LINEAR);
+ 	}
  
 +	postDisabled_ = false;
 +	if (initPostShaders()) {
@@ -680,20 +664,20 @@ index 645b246..9710b97 100644
  	return 0;
  }
  
-@@ -749,6 +900,11 @@ void DebayerEGL::stop()
- 
+@@ -733,6 +884,11 @@ void DebayerEGL::stop()
  	if (programId_)
  		glDeleteProgram(programId_);
-+
+ 
 +	postImage_.reset();
 +	if (postProgramId_)
 +		glDeleteProgram(postProgramId_);
 +	postProgramId_ = 0;
++
+ 	egl_.resetEGLContext();
  }
  
- SizeRange DebayerEGL::sizes(PixelFormat inputFormat, const Size &inputSize)
 diff --git a/src/libcamera/software_isp/debayer_egl.h b/src/libcamera/software_isp/debayer_egl.h
-index eb229bc..b6768c6 100644
+index 81998b1..688e7c3 100644
 --- a/src/libcamera/software_isp/debayer_egl.h
 +++ b/src/libcamera/software_isp/debayer_egl.h
 @@ -67,6 +67,9 @@ private:
@@ -706,7 +690,7 @@ index eb229bc..b6768c6 100644
  	int debayerGPU(FrameBuffer *input, FrameBuffer *output, const DebayerParams &params, std::optional<MappedFrameBuffer> *mappedInputBuffer, std::optional<DmaSyncer> *inputBufferDmaSyncer);
  
  	eGLImage *getCachedInputFrameBuffer(FrameBuffer *input, std::optional<MappedFrameBuffer> *inMapped, std::optional<DmaSyncer> *inDmaSyncer);
-@@ -112,6 +115,25 @@ private:
+@@ -120,6 +123,25 @@ private:
  	GLint contrastExpUniformDataIn_;
  	GLint digitalGainUniformDataIn_;
  
@@ -729,6 +713,6 @@ index eb229bc..b6768c6 100644
 +	GLint postUniformProjMatrix_;
 +	GLint postUniformStrideFactor_;
 +
- 	/* Radial lens shading correction */
- 	GLint lscEnabledUniformDataIn_;
- 	GLint lscCentreUniformDataIn_;
+ 	Size nativeOutputSize_;
+ 	Rectangle window_;
+ 	std::unique_ptr<SwStatsCpu> stats_;

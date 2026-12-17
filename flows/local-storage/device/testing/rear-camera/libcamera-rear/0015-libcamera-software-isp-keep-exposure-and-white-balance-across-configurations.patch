@@ -1,4 +1,5 @@
-libcamera: software_isp: keep exposure and white balance across configurations
+From: andrei-iuliu <9379572+andrei-iuliu@users.noreply.github.com>
+Subject: [PATCH] libcamera: software_isp: keep exposure and white balance across configurations
 
 Every configure() cleared the IPA state, so a new configuration of the same
 sensor mode, such as a full-resolution still taken from a 1440x1080 preview,
@@ -7,43 +8,140 @@ gains. The first frames came out green: a still 3 frames in had mean RGB
 104/138/74. Keep the AGC and AWB state when the exposure limits and line
 duration are unchanged; the same still then read 87/92/74.
 
+Ported to libcamera 0.8.0 as a KeepState algorithm, which leaves the
+libipa AGC and AWB untouched. Listed after Agc and Awb in the tuning file, it
+saves their automatic state after every frame with statistics, and its
+configure(), which runs after theirs, restores it when the line duration and
+the exposure and gain limits are unchanged.
 ---
-diff --git a/src/ipa/simple/soft_simple.cpp b/src/ipa/simple/soft_simple.cpp
-index 5281ddd..7f45fd4 100644
---- a/src/ipa/simple/soft_simple.cpp
-+++ b/src/ipa/simple/soft_simple.cpp
-@@ -209,6 +209,18 @@ int IPASoftSimple::configure(const IPAConfigInfo &configInfo)
- 	const ControlInfo &exposureInfo = sensorInfoMap_.find(V4L2_CID_EXPOSURE)->second;
- 	const ControlInfo &gainInfo = sensorInfoMap_.find(V4L2_CID_ANALOGUE_GAIN)->second;
- 
-+	/*
-+	 * Keep the converged exposure and white balance for a new configuration
-+	 * of the same sensor mode, such as a full-resolution still after a
-+	 * preview. Starting them over left its first frames green and exposed from
-+	 * wherever the sensor happened to be.
-+	 */
-+	const auto previousAgc = context_.activeState.agc;
-+	const auto previousAwb = context_.activeState.awb;
-+	const auto previousLineDuration = context_.configuration.agc.lineDuration;
-+	const auto previousExposureMin = context_.configuration.agc.exposureMin;
-+	const auto previousExposureMax = context_.configuration.agc.exposureMax;
+diff --git a/src/ipa/softisp/algorithms/keep_state.cpp b/src/ipa/softisp/algorithms/keep_state.cpp
+new file mode 100644
+index 0000000..4f49f05
+--- /dev/null
++++ b/src/ipa/softisp/algorithms/keep_state.cpp
+@@ -0,0 +1,71 @@
++/* SPDX-License-Identifier: LGPL-2.1-or-later */
++/*
++ * Keep the converged exposure and white balance across configurations
++ *
++ * configure() clears the IPA context, so a new configuration of the same
++ * sensor mode, such as a full-resolution still taken from a preview, would
++ * start exposure from the sensor's default and white balance at unity gains,
++ * and its first frames come out green and mis-exposed. This algorithm, listed
++ * after Agc and Awb in the tuning file, remembers their automatic results and
++ * restores them when the exposure limits and line duration are unchanged.
++ * Modes set by the application (manual exposure, exposure value) are not
++ * kept.
++ */
 +
- 	/* Clear the IPA context before the streaming session. */
- 	context_.configuration = {};
- 	context_.activeState = {};
-@@ -264,6 +276,15 @@ int IPASoftSimple::configure(const IPAConfigInfo &configInfo)
- 			return ret;
- 	}
- 
-+	if (previousAgc.valid &&
-+	    previousLineDuration == context_.configuration.agc.lineDuration &&
-+	    previousExposureMin == context_.configuration.agc.exposureMin &&
-+	    previousExposureMax == context_.configuration.agc.exposureMax) {
-+		context_.activeState.agc = previousAgc;
-+		context_.activeState.awb = previousAwb;
-+		LOG(IPASoft, Debug) << "Keeping exposure and white balance";
-+	}
++#include "keep_state.h"
 +
- 	LOG(IPASoft, Info)
- 		<< "Exposure " << context_.configuration.agc.exposureMin << "-"
- 		<< context_.configuration.agc.exposureMax
++#include <libcamera/base/log.h>
++
++namespace libcamera {
++
++namespace ipa::softisp::algorithms {
++
++LOG_DEFINE_CATEGORY(IPASoftIspKeepState)
++
++int KeepState::configure(IPAContext &context,
++			 [[maybe_unused]] const IPAConfigInfo &configInfo)
++{
++	const ipa::agc::Session &session = context.configuration.agc;
++
++	if (!kept_ ||
++	    kept_->agcSession.lineDuration != session.lineDuration ||
++	    kept_->agcSession.minExposureTime != session.minExposureTime ||
++	    kept_->agcSession.maxExposureTime != session.maxExposureTime ||
++	    kept_->agcSession.minAnalogueGain != session.minAnalogueGain ||
++	    kept_->agcSession.maxAnalogueGain != session.maxAnalogueGain)
++		return 0;
++
++	context.activeState.agc.automatic = kept_->agc;
++	context.activeState.agc.manual.exposure = kept_->agc.exposure;
++	context.activeState.agc.manual.gain = kept_->agc.gain;
++	context.activeState.awb.automatic = kept_->awb;
++
++	LOG(IPASoftIspKeepState, Debug)
++		<< "Keeping exposure " << kept_->agc.exposure
++		<< ", gain " << kept_->agc.gain
++		<< " and white balance at " << kept_->awb.colourTemperature << "K";
++
++	return 0;
++}
++
++void KeepState::process(IPAContext &context,
++			[[maybe_unused]] const uint32_t frame,
++			[[maybe_unused]] IPAFrameContext &frameContext,
++			const SwIspStats *stats,
++			[[maybe_unused]] ControlList &metadata)
++{
++	if (!stats->valid)
++		return;
++
++	kept_ = State{
++		context.configuration.agc,
++		context.activeState.agc.automatic,
++		context.activeState.awb.automatic,
++	};
++}
++
++REGISTER_IPA_ALGORITHM(KeepState, "KeepState")
++
++} /* namespace ipa::softisp::algorithms */
++
++} /* namespace libcamera */
+diff --git a/src/ipa/softisp/algorithms/keep_state.h b/src/ipa/softisp/algorithms/keep_state.h
+new file mode 100644
+index 0000000..f8be791
+--- /dev/null
++++ b/src/ipa/softisp/algorithms/keep_state.h
+@@ -0,0 +1,37 @@
++/* SPDX-License-Identifier: LGPL-2.1-or-later */
++/*
++ * Keep the converged exposure and white balance across configurations
++ */
++
++#pragma once
++
++#include <optional>
++
++#include "algorithm.h"
++
++namespace libcamera {
++
++namespace ipa::softisp::algorithms {
++
++class KeepState : public Algorithm
++{
++public:
++	int configure(IPAContext &context, const IPAConfigInfo &configInfo) override;
++	void process(IPAContext &context, const uint32_t frame,
++		     IPAFrameContext &frameContext,
++		     const SwIspStats *stats,
++		     ControlList &metadata) override;
++
++private:
++	struct State {
++		ipa::agc::Session agcSession;
++		decltype(ipa::agc::ActiveState::automatic) agc;
++		ipa::awb::Context awb;
++	};
++
++	std::optional<State> kept_;
++};
++
++} /* namespace ipa::softisp::algorithms */
++
++} /* namespace libcamera */
+diff --git a/src/ipa/softisp/algorithms/meson.build b/src/ipa/softisp/algorithms/meson.build
+index 7d10771..2d02bf7 100644
+--- a/src/ipa/softisp/algorithms/meson.build
++++ b/src/ipa/softisp/algorithms/meson.build
+@@ -7,5 +7,6 @@ softisp_ipa_algorithms = files([
+     'agc.cpp',
+     'blc.cpp',
+     'ccm.cpp',
++    'keep_state.cpp',
+     'lsc.cpp',
+ ])

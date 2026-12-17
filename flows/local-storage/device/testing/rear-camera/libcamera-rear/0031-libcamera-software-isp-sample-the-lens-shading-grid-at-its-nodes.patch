@@ -1,0 +1,74 @@
+From: andrei-iuliu <9379572+andrei-iuliu@users.noreply.github.com>
+Subject: [PATCH] libcamera: software_isp: sample the lens shading grid at its nodes
+
+The Lsc algorithm computes node i of the 17x17 grid at i / 16 of the frame,
+but the shaders look the grid texture up at the frame position, where node i
+is the texel centred at (i + 0.5) / 17. Away from the centre that reads the
+gain of a point nearer the middle, and the corners get the clamped edge texel:
+with the IMX586's fit, whose corners need gains of 3 to 3.6, the corners came
+out up to 10% darker than the fit. Map the frame position onto the texel
+centres, so that the bilinear filter interpolates between the nodes; the
+IMX586 grid then follows its radial fit within 1.7%, quantisation included.
+---
+diff --git a/src/libcamera/shaders/bayer_1x_packed.frag b/src/libcamera/shaders/bayer_1x_packed.frag
+index 30646b4..ae2799e 100644
+--- a/src/libcamera/shaders/bayer_1x_packed.frag
++++ b/src/libcamera/shaders/bayer_1x_packed.frag
+@@ -102,6 +102,17 @@ vec3 apply_digital_gain(vec3 rgb)
+ 
+ #if defined(APPLY_LSC)
+ uniform sampler2D lsc_tex;
++
++/*
++ * The IPA computes the grid's nodes at i / (size - 1) of the frame, while the
++ * centre of texel i is at (i + 0.5) / size: map the frame position onto the
++ * texel centres, so that the corners get the gains of the corner nodes.
++ */
++vec2 lsc_coord(vec2 pos)
++{
++    const float size = 17.0; /* DebayerParams::kLscGridSize */
++    return (pos * (size - 1.0) + 0.5) / size;
++}
+ #endif
+ 
+ float apply_contrast(float value)
+@@ -270,7 +281,7 @@ void main(void)
+          * texture2D(...) = original_float * 2^6 (quantization) * 1/2^8 (texture byte to float)
+          * => original_float = texture2D(...) / 2^6 * 2^8 = texture2D(...) * 2^2
+          */
+-        rgb = rgb * (texture2D(lsc_tex, textureOut).rgb * 4.0);
++        rgb = rgb * (texture2D(lsc_tex, lsc_coord(textureOut)).rgb * 4.0);
+ #endif
+ 
+ 	/*
+diff --git a/src/libcamera/shaders/bayer_unpacked.frag b/src/libcamera/shaders/bayer_unpacked.frag
+index d1a0cb8..5d5c2e7 100644
+--- a/src/libcamera/shaders/bayer_unpacked.frag
++++ b/src/libcamera/shaders/bayer_unpacked.frag
+@@ -57,6 +57,17 @@ vec3 apply_digital_gain(vec3 rgb)
+ 
+ #if defined(APPLY_LSC)
+ uniform sampler2D lsc_tex;
++
++/*
++ * The IPA computes the grid's nodes at i / (size - 1) of the frame, while the
++ * centre of texel i is at (i + 0.5) / size: map the frame position onto the
++ * texel centres, so that the corners get the gains of the corner nodes.
++ */
++vec2 lsc_coord(vec2 pos)
++{
++    const float size = 17.0; /* DebayerParams::kLscGridSize */
++    return (pos * (size - 1.0) + 0.5) / size;
++}
+ #endif
+ 
+ float apply_contrast(float value)
+@@ -166,7 +177,7 @@ void main(void) {
+ 
+ #if defined(APPLY_LSC)
+     /* Multiple by 4.0 for UQ<2, 6> -> float conversion */
+-    rgb = rgb * (texture2D(lsc_tex, center.xy).rgb * 4.0);
++    rgb = rgb * (texture2D(lsc_tex, lsc_coord(center.xy)).rgb * 4.0);
+ #endif
+ 
+     /*

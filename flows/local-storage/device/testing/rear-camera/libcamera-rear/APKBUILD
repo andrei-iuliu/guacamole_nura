@@ -1,8 +1,8 @@
 # Rear-camera test stack only; never replaces Nura's 0.8 ABI used by PipeWire.
 maintainer="Nura local bring-up <nura@example.invalid>"
 pkgname=libcamera-rear
-pkgver=0.7.2
-pkgrel=2
+pkgver=0.8.0
+pkgrel=0
 pkgdesc="Isolated Nura rear-camera software ISP test stack"
 url="https://libcamera.org/"
 arch="aarch64"
@@ -13,8 +13,12 @@ makedepends="coreutils meson ninja py3-jinja2 py3-yaml py3-ply gnutls-dev libeve
 # Keep Meson's post-install IPA signatures valid: no subsequent stripping.
 # The isolated local test stack deliberately lives under /opt.
 options="!strip !check !fhs"
-# Let abuild trace our private 0.7 libraries without a global loader change.
+# Let abuild trace our private 0.8 libraries without a global loader change.
 ldpath="/opt/nura-rear-camera/lib"
+# Our libraries have the system libcamera's sonames (libcamera.so.0.8): provide
+# them as so:libcamera-rear:<soname>, so that this copy in /opt never counts
+# as the system library PipeWire and the camera apps depend on.
+sonameprefix="libcamera-rear:"
 source="https://gitlab.freedesktop.org/camera/libcamera/-/archive/v$pkgver/libcamera-v$pkgver.tar.gz
 	0002-libcamera-simple-Skip-hwISP-formats-if-swISP-is-acti.patch
 	0003-libcamera-add-Samsung-S5K3M5-sensor-data.patch
@@ -22,7 +26,6 @@ source="https://gitlab.freedesktop.org/camera/libcamera/-/archive/v$pkgver/libca
 	0005-libcamera-software-isp-add-contrast-autofocus.patch
 	0006-libcamera-add-Sony-IMX481-sensor-data.patch
 	0008-libcamera-software-isp-responsive-3a-and-af-windows.patch
-	0009-libcamera-software-isp-preserve-requested-agc-state.patch
 	0010-libcamera-software-isp-tighten-automatic-controls.patch
 	0011-libcamera-dma-buf-allocator-fall-back-to-the-system-heap.patch
 	0012-libcamera-software-isp-gather-GPU-statistics-over-the-visible-input.patch
@@ -36,18 +39,18 @@ source="https://gitlab.freedesktop.org/camera/libcamera/-/archive/v$pkgver/libca
 	0020-libcamera-software-isp-steadier-continuous-autofocus.patch
 	0021-libcamera-software-isp-start-autofocus-scans-on-settled-exposure.patch
 	0022-libcamera-software-isp-validate-autofocus-controls.patch
-	0023-libcamera-software-isp-take-the-exposure-target-from-tuning.patch
 	0024-libcamera-software-isp-publish-manual-exposure-and-gain-controls.patch
-	0025-libcamera-software-isp-leave-clipped-pixels-out-of-white-balance.patch
-	0026-libcamera-software-isp-add-radial-lens-shading-correction.patch
 	0027-libcamera-software-isp-apply-lens-shading-to-the-statistics.patch
 	0028-libcamera-software-isp-highlight-priority-auto-exposure.patch
 	0029-libcamera-software-isp-noise-reduction-and-sharpening.patch
 	0030-libcamera-simple-distinct-camera-names.patch
+	0031-libcamera-software-isp-sample-the-lens-shading-grid-at-its-nodes.patch
+	0032-libcamera-egl-keep-image-alive.patch
 	cam-rear
 	imx586.yaml
 	imx481.yaml
 	s5k3m5.yaml
+	imx471.yaml
 "
 builddir="$srcdir/libcamera-v$pkgver"
 
@@ -56,12 +59,12 @@ build() {
 		--bindir=bin --sbindir=sbin --libexecdir=libexec --includedir=include \
 		--datadir=share --mandir=share/man --infodir=share/info \
 		--localedir=share/locale --sysconfdir=etc \
-		-Dpipelines=simple -Dipas=simple -Dsoftisp-gpu=enabled \
+		-Dpipelines=simple -Dipas=softisp -Dsoftisp-gpu=enabled \
 		-Dcam=enabled -Dcam-output-kms=disabled -Dcam-output-sdl2=disabled \
 		-Dcam-jpeg=disabled -Dapps-output-dng=disabled \
 		-Dqcam=disabled -Dgstreamer=disabled -Dpycamera=disabled \
 		-Ddocumentation=disabled -Dlc-compliance=disabled -Dtracing=disabled \
-		-Dv4l2=false -Dtest=false -Dlibdw=disabled -Dlibunwind=disabled \
+		-Dv4l2=disabled -Dtest=false -Dlibdw=disabled -Dlibunwind=disabled \
 		-Dwerror=false . output
 	meson compile -C output
 }
@@ -69,41 +72,41 @@ build() {
 package() {
 	install -Dm755 "$srcdir"/cam-rear "$pkgdir"/usr/bin/cam-rear
 	DESTDIR="$pkgdir" meson install --no-rebuild -C output
-	install -Dm644 -t "$pkgdir"/opt/nura-rear-camera/share/libcamera/ipa/simple \
-		"$srcdir"/imx586.yaml "$srcdir"/imx481.yaml "$srcdir"/s5k3m5.yaml
+	install -Dm644 -t "$pkgdir"/opt/nura-rear-camera/share/libcamera/ipa/softisp \
+		"$srcdir"/imx586.yaml "$srcdir"/imx481.yaml "$srcdir"/s5k3m5.yaml \
+		"$srcdir"/imx471.yaml
 }
 sha512sums="
-b317cdc96f61682ee0bf26dfb7c4d6441db9a9c5b93ab53528121a8cd44862b3d59cbaa3881bb0837e3e381564c184c7b742124aef4267eea754c6083de353c1  libcamera-v0.7.2.tar.gz
-191dfa09cfd08bcdf0d0d07410d17af590cf78b8bc8f8b7587fd2dc1c645a9ca07f2926b5d98381c011319b1f4e1d6195dd0d6dba65fd8c723882e6be0d6117d  0002-libcamera-simple-Skip-hwISP-formats-if-swISP-is-acti.patch
-7493ea7a9d654b122c8f077e26b4fd8ad6036cba615572f2b13309bd7cf1347204fffdfe9bec66a5c4c1fd2ebd4bdb4e88e7b140e433622e70be96f9aaf10952  0003-libcamera-add-Samsung-S5K3M5-sensor-data.patch
-5175312b79827ad3a87d5c5a1d1a8e23680bcd789d5d522f07943bcc7750a885f9639a8758e78505e66e6ff1a4f7bb1e0553f3bc318bfe5307514be68a5ad7dc  0004-libcamera-add-Sony-IMX586-sensor-data.patch
-3dbc7aa9fba65798c26569b612545d501484417a06d408d9af0a63bb9f2b9a8c93ec3f0967e3153f01043944e8e58ec1d94f092d6ab233a10b7d9d0c37c6b73d  0005-libcamera-software-isp-add-contrast-autofocus.patch
-81582b83d865d364544fc845f2c02c319aa97c3a4c92b602772cf9c80351cf0bb65c91623c7caad2d6d16f621596f30ec0d4d515d9e3ab5118b4d57508dbb600  0006-libcamera-add-Sony-IMX481-sensor-data.patch
-1f8b92c20d49274118f8658d17b126c9fabc3fa130ef2a3008749e692bb402d21226d755d46118ba1d702174040df67bea967795fee527c77aa5112c82223dbd  0008-libcamera-software-isp-responsive-3a-and-af-windows.patch
-9ac3ff1edbbb7de39f49551b0a3ff8650a969df20e4d7f30add9723bfffe3b2112d7fc7a0544c5b207c6bd869035cd8a8dfac3371b06990f1cdaef5aa6afef61  0009-libcamera-software-isp-preserve-requested-agc-state.patch
-5a0814183ce5dcfa3d4bb890247207cd38c0e0acb6be18a279a38e20622f9f87bb51b3ec90bd5eae1a9d3c7a5fbf82029e49b9f07f74b729f858a27a86bef193  0010-libcamera-software-isp-tighten-automatic-controls.patch
-6d79fa3db881746dd5eeee4eb667239e704f271578b036b6756cb048e0ed0ae2dd499f97a0ec84ef15b27c54a3057674e282d3fbc047bc81975cbd55506ca02b  0011-libcamera-dma-buf-allocator-fall-back-to-the-system-heap.patch
-e1ac858250c8363521b0d0705388ae08d8843a01db1379e56b327d8b101650172cd41321f0d9f76c5a3583cdda829910d915073b85ee8e3937394ec19a5bffd3  0012-libcamera-software-isp-gather-GPU-statistics-over-the-visible-input.patch
-8abdb92c3d04b5aee5fd3f2f7bfab22240cc67adb910c00b2eded6995d37e132bcae5b4a6ea995b613310763ed9ee83523ee67450c8304f1f057d3448295ef2a  0013-libcamera-software-isp-let-the-lens-settle-before-autofocus-samples.patch
-f53389c598e0bad7f09862f6031ef9c4a7e3d62e6cb66a2d3df1d24019b774cb253ab3ed31d1e45fe42b788b3011c000451e778486cd631056563452eb21bd7d  0014-libcamera-software-isp-take-contrast-and-saturation-defaults-from-tuning.patch
-fd97ba5506a3d17b7884b166d0903f6dd9c2ee1917c650f3822d289e1f2c496e3d2f5268e0a6260339d442107692a0588e356cfe2ffb76cdaf72fcc49e6520fd  0015-libcamera-software-isp-keep-exposure-and-white-balance-across-configurations.patch
-5b04e0a02a640c6f5f6a5e122c578e5f99143c43e2706fb932056f3d938e33a841d049dfa5d10ca2ed6e99de504bd7a7ffac5f38afa6ce55971f6190d5e1db07  0016-libcamera-software-isp-fit-the-autofocus-peak-between-fine-samples.patch
-e95bd9bec482efc6e065a05e8663dd88e07e181f828a3d24134021d02da8eda473edc1d77c320d348d27bb02c121a849cc7539dc0375593fbd2cc5e8cedbed7e  0017-libcamera-software-isp-keep-focus-across-configurations.patch
-a63cf1c28ae62bccedfbd9998f237708ce1d36910d178bd981d433c4830e3a25a51b8105e4212780b6f54d11beab0a28b12a244eb6a0bdd0bc240e97641657b0  0018-libcamera-software-isp-keep-highlights-with-exposure-headroom-and-digital-gain.patch
-057f14a66078084bdb9799fd535f7f8d3b832bff6518c3de0be3811e6df4707a26cd8e858050301d5cc2ec8eecec88c89a8f74f94d09891835c7c0a93237fecf  0019-libcamera-software-isp-keep-highlights-clipped-in-every-channel-white.patch
-aed89e39dc6f4e85c8a828ff2a7787ffc2afeacd91e3b39cc5692ba5eafb906dbfa5e5dd42a4bf1aca4f5679dd97778e806391a288485ce37e7bf239de6538d7  0020-libcamera-software-isp-steadier-continuous-autofocus.patch
-bf969357e4f5c62a69d822e883b735ed726b3d1bae7bad04b5594a3f2aed8f70253177342fbb67bb2b3b0cb9c87ccd9844e57d8785a38c72917f72935facc068  0021-libcamera-software-isp-start-autofocus-scans-on-settled-exposure.patch
-d6bde9e29b36923b879df379fb53b52dac3010fc61bfd0a4b8af461a065e86be49defccf05f4c357ac8589dc74e6da4d550dcf9d9228627ad492b4147ea551a5  0022-libcamera-software-isp-validate-autofocus-controls.patch
-58465c5c28a11cb7bec5052f5e6002709230d7dbc7b5b27e0b5751a72e58070597b534f6cdcf7abfc57d037c7186b5dfd407ae0347e1a3bac62953983be3b202  0023-libcamera-software-isp-take-the-exposure-target-from-tuning.patch
-9dd5ed1f86cbaa362e7d36aaf81ec483612926e702ecbf7fe7dd5844cfd01275b7d7989c77ceba174400c68c5c7227b6ae783b184b24b9b46fd65d2dbb5a5df1  0024-libcamera-software-isp-publish-manual-exposure-and-gain-controls.patch
-2e542efadb25f8534edd2fc15deada1eece7890162ae8a0746a5e8ed309ccfc37b7aa00135f00ef77f02ecbd188076a61f046692a8e2079171015f639c7276e3  0025-libcamera-software-isp-leave-clipped-pixels-out-of-white-balance.patch
-bb2aaab8bea474a67c84062ffbd5bdb1c828b04fd09925f7c5192c09ebc399d78218af1f76528288b7077acdc735951ad5c386323d733003ab950489e28ad373  0026-libcamera-software-isp-add-radial-lens-shading-correction.patch
-f2f48c6505848faeb2412e0ea372db7a253c6a3877532e466fb154cd528f8c36fd5be310a2290b9e1904bb7a44e838e458d3ad9f65a9291b42411dce91f1eee7  0027-libcamera-software-isp-apply-lens-shading-to-the-statistics.patch
-b4777e4f5e5ccf10d1895a9ca64d6080f3604cdbc7d091b60a98245f8d6bb908f9e7cdab4add6b0cb4d71cbafedd191398c3586a6564d5ce6dc3886e33542c83  0028-libcamera-software-isp-highlight-priority-auto-exposure.patch
-cefcb97acfb09437055e6d997a32b5d12a17df9a962e23c00d6f1e2560dbe87512776876488419702a380a799f5b1f21bfa3bfa1e90f548d022c6fc95b13dfcd  0029-libcamera-software-isp-noise-reduction-and-sharpening.patch
-403aaa9a218f2083e7f1531f59a030c1ae0380b6e0d9b79e7517c5ea13c1c39dfd96cbeaf783e31c36f0ba84afbf9bad81819dab487e6e2752f0bb5634680a7c  0030-libcamera-simple-distinct-camera-names.patch
+21ada092a1944c3476e0a254fe82d2775d2eb833d931dd051bd551a9f12ae596b3cd57f3792335d4ad86479e2247d23056d30e2631aa620897d067002c88e060  libcamera-v0.8.0.tar.gz
+812dfecf049db5130dd727c31092b88bb1103fff56808d44421bd7ceafd4cec1d18473ec6a9e0629f51473ceb8e492de32f49b9222d2e540c98448a3b5e88c2a  0002-libcamera-simple-Skip-hwISP-formats-if-swISP-is-acti.patch
+c924f9f25906f90fddfeec568e28c6888e4e6db55aced778abaf354e4b7f6f32aa4fe4b19cf54a2cefa5aaf74c7576ca5ab5a645bfb982917b7296dcc1d99d75  0003-libcamera-add-Samsung-S5K3M5-sensor-data.patch
+29b9772bdb4930e218711153b40cf8529107a31d66209d86c663b3991fd37b55f3a90cf536f6c0a29d133d2ee549859ed18851e2e12cc0302fdc4f25700b385e  0004-libcamera-add-Sony-IMX586-sensor-data.patch
+a9afb1f689544d6b846549131e2822ce1a0d30bacc0d872cfffa523fa2c4aa9e66b61a879c0992abd6c66a5aa392fa84dad323b46cf7bf2a9d19cc3cd76f9d45  0005-libcamera-software-isp-add-contrast-autofocus.patch
+f52621437a0501e441b94ce196675034792ff68350b2e690d383165efe665dc755200894fde535468ae9c98eaeefc0a089859aad310ccc42721c783a92eb1b61  0006-libcamera-add-Sony-IMX481-sensor-data.patch
+18e80a9007e512958eb5cb77a7d95859f4c6356f9b545eb3667bbf3cb075dee76f9f2afa7679e663a30967522b078e5f55ec2543eeb3e50e10bb4f99e1e1ea54  0008-libcamera-software-isp-responsive-3a-and-af-windows.patch
+2607b9af3a56e75d99ccc7eed0ec0a5d5d428114bbd69e903fb8be3f2daeab2e6011a440b7e5ae6f3424a46d942a56c7050987aee3ba2c13c7e52c60166572cb  0010-libcamera-software-isp-tighten-automatic-controls.patch
+bdc485bc418d7f4d6a55ce32762648297c70e5d494fa817c871504764d1db04a86cb9f63a684bfb8689df65251925dfaa99ae70cd7be15e72e83df481a2cc6aa  0011-libcamera-dma-buf-allocator-fall-back-to-the-system-heap.patch
+ac675023e849aaa979ab4ad737974c85ca02b298ff76358cb2a542bc1160db9800cb5206d458c10615369893c11e98fd70efdeb55259e709a3f2bed0eb012de2  0012-libcamera-software-isp-gather-GPU-statistics-over-the-visible-input.patch
+43f29cdce9895de6668381b30b9f138ec8ec63435fdb1a766799c11970957eb00a5dc0436ac88e65f6a2c94304a6bf306efcb80fc146ced1f967cf34254f6d56  0013-libcamera-software-isp-let-the-lens-settle-before-autofocus-samples.patch
+5b2daffdca3238629dedec33e003d427523fa19b23ab452c051538ca2a2a4eb8e734deced2c235cf3cf5fecf8ee10500a89d8fadb28d6186d35ed2eb6c98e22f  0014-libcamera-software-isp-take-contrast-and-saturation-defaults-from-tuning.patch
+4964fc478033b59e3d64f0020f01c791b9d0c9826165f1cb1f8e5435d137d07b130bfcb00a98ad0f4a6fc93b1a7e7239a8da976b7f1141b067bc2aaa6a02dfa4  0015-libcamera-software-isp-keep-exposure-and-white-balance-across-configurations.patch
+893e6409ebff52b725303b9e80593c962b6a1d4c4bf087fe460ce2140126e1d6cc7a95b2a5db27da88faea47cbe0744a33d1cb094d827694e282fd74a042f734  0016-libcamera-software-isp-fit-the-autofocus-peak-between-fine-samples.patch
+8bdc7349749afa0d14559a72d654d8ca213e8cb7c171a86bc2932ca8c0c22defb7a2d2c98176fa83062f085259793d0e0febc104d1c59b1348b92481342aa46c  0017-libcamera-software-isp-keep-focus-across-configurations.patch
+1f6de8d25c9b2e82e5bf8152751f8a0b6669362f7618dc941c2a2bae5f7229c9b86eba99393f14ec626a44527aca8a82c757aeb75e624c04f5b9f2cee1747d72  0018-libcamera-software-isp-keep-highlights-with-exposure-headroom-and-digital-gain.patch
+a892c8e1ac244705f45cee0933abf498b8d9a4a9c51fa659641f20b19f789f75e4e29c0ed7bd936ca14caa8606ce3a595e2cb6f7920fef18d5c93bdd984a0e77  0019-libcamera-software-isp-keep-highlights-clipped-in-every-channel-white.patch
+dc8c6f67db567ab9d5768cc3894f4af1e2f343bfc1df7e39f48b527b29bd5d57434b0fe8155d1e4c799172a0b7e87997144d55a49109c5e339014fba3c6df7ed  0020-libcamera-software-isp-steadier-continuous-autofocus.patch
+24cd914d7a0d3be98ddd4c8877d93fdeb3e8f1a5ee23971da0b8486d86fe561fe343727181c0ba086700206c5db81782aeb786246783e18dab3e061fc03dd205  0021-libcamera-software-isp-start-autofocus-scans-on-settled-exposure.patch
+d870fdc4d4adc8f0914f25f6ffdb9d3c78802b75f7c5dd4e5d6b388c5fd334c06913eac7b3a9857b2c292100ae49632fb0b57655d7262cd5891c13850840e8eb  0022-libcamera-software-isp-validate-autofocus-controls.patch
+382aaf3012b270174dac9d402258761e7636a056258a46d2aac1981bdb2ea9aa6808ea5e787679f6c98ae8f3522a285688638ff0b54c02fec4bb1a3d4f01bf8a  0024-libcamera-software-isp-publish-manual-exposure-and-gain-controls.patch
+24469423f387439e783025e89bd0647b65a74e59d14a909154d4e674724a1b681f7bd697d3b2004f03e34ec0e90828a54bb4c1e3dcd08743257d0e2504d34aa9  0027-libcamera-software-isp-apply-lens-shading-to-the-statistics.patch
+da1264a5ccee4ce31561a339d767fb1ce1798471aadc696df1a184f1a3a966739a47f638da2e6b737007ed9a82ff606dc586c1f7f540043b42e6a0f57b526fe0  0028-libcamera-software-isp-highlight-priority-auto-exposure.patch
+7dda1855d98b1ed7592621c4769cf9f7f99ff4b213a49e715d5a1e7bed4924d215d56c2b13bb253718ce7e09bcc786319fe156d5a65e31056985ce45d09f1192  0029-libcamera-software-isp-noise-reduction-and-sharpening.patch
+83e2f7bf4c037fe828269eeac32c3322f3a0fa3607f519122a2d139f04f9a8a0fbf2c530107213ca075516def24d47dbc9d3208d37fca554261d48c55dbc5fd3  0030-libcamera-simple-distinct-camera-names.patch
+368f309cff8c1a90b6c9c028f6631e43ca98c09eef65e9ea5ebc1d1aebf352515065f9c61b3acbe0abfc37bb9bbb691627db45226c02321d032d6f15cf98cc5d  0031-libcamera-software-isp-sample-the-lens-shading-grid-at-its-nodes.patch
+e2897d141d7045473458f458a9cf2ae7f5d917d0e30eed3cdbb710a30b7f1149bf270aa0d408ed1e533d961a5abeebb32de3878da63710ca8578798eabb95cca  0032-libcamera-egl-keep-image-alive.patch
 3c861f6a9773e01b560fe4e1db0ef3f6001a95f113272718356372191277a7a03bfecea59ac04132b9abb9161cdb84d1cdfefb3d60c966d916cca019af0bcf16  cam-rear
-f94e06ea09682714638e04068b0183a854512592a4d7ca17a14a69cf2281fdb2c7b9139337f9e5f3bb2d773226fea46c9914b2e9996ff7c8b49ff106237d80f6  imx586.yaml
-799733eb9a1f35597c738fcfa778d44be3209655308b3f222286b65b6876bf1ad87e6f85e3bf4749989f65050115091c54707287c1a0dd7bf18069e06fb7650f  imx481.yaml
-c464a54645c41ca2b8d8da1cec1fa202c52bc0315cf6fda4c03e0a3e61aa14b3fa4a62c254f2cca4550816be85cc89ef1839f9a7c47ea8070685b28142dc5b6c  s5k3m5.yaml
+19aeab481be46dd797ec7a63f8d60720d7bdb94edb76a3911eddecb5ea4b316f45b0a50fc4253947686952fe1b388043e62ab5981eda1ed990582d64c950b4c0  imx586.yaml
+0c532d123b633e08efdad032ea95e32249d0ca0ad4b301953cd46b6b020f67577d8e02f06d0d472880e766bb5b6c4134e5145e5f8425400038ded519fc707edf  imx481.yaml
+83fc37c20fb615b96415dfd4d95286718476f28d386afcbbdaa0b090ec8312dae2c8897339cdcf75149bbc6e4b61c0603ce82ad63a4d1722e19a46b5893aa871  s5k3m5.yaml
+4ad030831eaee88c2fe0ffdccda8f563811ce5c060a4f83775d3994e41c43722447d80c424b0daedb3a323e459209e27fa6833ff475ab52eb776eb0b8d1af448  imx471.yaml
 "

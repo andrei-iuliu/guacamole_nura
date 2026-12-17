@@ -1,18 +1,18 @@
-libcamera: software_isp: take contrast and saturation defaults from tuning
+From: andrei-iuliu <9379572+andrei-iuliu@users.noreply.github.com>
+Subject: [PATCH] libcamera: software_isp: take contrast and saturation defaults from tuning
 
 The Adjust algorithm ignored its tuning data, so contrast and saturation
 stayed at 1.0 unless an application set them, and most (GNOME Snapshot
 among them) do not. Read optional "contrast" and "saturation" values from
 the tuning file and use them until a request sets the controls.
-
 ---
-diff --git i/src/ipa/simple/algorithms/adjust.cpp w/src/ipa/simple/algorithms/adjust.cpp
-index 8bf39c4..6434270 100644
---- i/src/ipa/simple/algorithms/adjust.cpp
-+++ w/src/ipa/simple/algorithms/adjust.cpp
+diff --git a/src/ipa/softisp/algorithms/adjust.cpp b/src/ipa/softisp/algorithms/adjust.cpp
+index 56e2cf0..89cc388 100644
+--- a/src/ipa/softisp/algorithms/adjust.cpp
++++ b/src/ipa/softisp/algorithms/adjust.cpp
 @@ -24,15 +24,22 @@ constexpr float kDefaultSaturation = 1.0f;
  
- LOG_DEFINE_CATEGORY(IPASoftAdjust)
+ LOG_DEFINE_CATEGORY(IPASoftIspAdjust)
  
 -int Adjust::init(IPAContext &context, [[maybe_unused]] const ValueNode &tuningData)
 +int Adjust::init(IPAContext &context, const ValueNode &tuningData)
@@ -47,10 +47,10 @@ index 8bf39c4..6434270 100644
  
  	return 0;
  }
-diff --git i/src/ipa/simple/algorithms/adjust.h w/src/ipa/simple/algorithms/adjust.h
-index 49c1f26..ce4781d 100644
---- i/src/ipa/simple/algorithms/adjust.h
-+++ w/src/ipa/simple/algorithms/adjust.h
+diff --git a/src/ipa/softisp/algorithms/adjust.h b/src/ipa/softisp/algorithms/adjust.h
+index 1acf7cd..687ccfb 100644
+--- a/src/ipa/softisp/algorithms/adjust.h
++++ b/src/ipa/softisp/algorithms/adjust.h
 @@ -7,6 +7,8 @@
  
  #pragma once
@@ -70,4 +70,4 @@ index 49c1f26..ce4781d 100644
 +	std::optional<float> defaultSaturation_;
  };
  
- } /* namespace ipa::soft::algorithms */
+ } /* namespace ipa::softisp::algorithms */
